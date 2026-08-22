@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { router, useFocusEffect } from 'expo-router';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -7,7 +7,7 @@ import { getGreeting } from '@/lib/time/greeting';
 import { fetchMealHistory, type MealHistoryEntry } from '@/lib/api/meals';
 import { pickByComplexityStep, pickByTagOverlap, pickRecommendation } from '@/lib/recipes/recommend';
 import { useCatalog } from '@/hooks/use-catalog';
-import type { TimeBand } from '@/lib/recipes/filters';
+import { matchesCourse, type MealCourse, type TimeBand } from '@/lib/recipes/filters';
 import type { Recipe, RecipeComplexity } from '@/lib/recipes/types';
 import { Screen } from '@/components/ui/screen';
 import { Text } from '@/components/ui/text';
@@ -53,8 +53,12 @@ export function Home() {
   const [selectedIngredients, setSelectedIngredients] = useState<string[]>([]);
   const [ingredientsModalVisible, setIngredientsModalVisible] = useState(false);
 
+  const [mode, setMode] = useState<MealCourse | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [recommendedRecipe, setRecommendedRecipe] = useState<Recipe | null>(null);
+
+  /** The catalog narrowed to whichever course (comida/postre) is currently active — refine actions stay within it, so "algo diferente" from a dessert never surfaces a savory dish. */
+  const coursePool = useMemo(() => catalog.filter((recipe) => matchesCourse(recipe, mode)), [catalog, mode]);
 
   const [mealHistory, setMealHistory] = useState<MealHistoryEntry[]>([]);
   const [historyLoading, setHistoryLoading] = useState(true);
@@ -95,14 +99,18 @@ export function Home() {
 
   const canRecommend = !catalogLoading && !catalogError && catalog.length > 0;
 
-  const handleRequestRecommendation = () => {
-    if (!canRecommend) return;
+  const handleRequestRecommendation = (requestedMode: MealCourse) => {
+    if (!canRecommend || isLoading) return;
+    setMode(requestedMode);
     setIsLoading(true);
     setRecommendedRecipe(null);
+    // Scope to the requested course FIRST, so the complexity/time/ingredient
+    // fallback (never dead-end) still can't cross from postre into comida or vice versa.
+    const pool = catalog.filter((recipe) => matchesCourse(recipe, requestedMode));
     setTimeout(() => {
       const next = pickRecommendation(
         { complexity: selectedComplexity, time: selectedTime, ingredients: selectedIngredients },
-        catalog
+        pool
       );
       setRecommendedRecipe(next);
       setIsLoading(false);
@@ -110,15 +118,15 @@ export function Home() {
   };
 
   const handleRefine = (action: 'parecido' | 'diferente' | 'simple' | 'elaborado') => {
-    if (!recommendedRecipe) return;
+    if (!recommendedRecipe || coursePool.length === 0) return;
     const next =
       action === 'parecido'
-        ? pickByTagOverlap(recommendedRecipe, true, catalog)
+        ? pickByTagOverlap(recommendedRecipe, true, coursePool)
         : action === 'diferente'
-          ? pickByTagOverlap(recommendedRecipe, false, catalog)
+          ? pickByTagOverlap(recommendedRecipe, false, coursePool)
           : action === 'simple'
-            ? pickByComplexityStep(recommendedRecipe, 'down', catalog)
-            : pickByComplexityStep(recommendedRecipe, 'up', catalog);
+            ? pickByComplexityStep(recommendedRecipe, 'down', coursePool)
+            : pickByComplexityStep(recommendedRecipe, 'up', coursePool);
     setRecommendedRecipe(next);
   };
 
@@ -177,15 +185,35 @@ export function Home() {
         ) : null}
 
         <View style={styles.ctaWrap}>
-          <Button
-            label={isLoading ? 'Pensando qué te conviene…' : catalogLoading ? 'Cargando recetas…' : 'Recomendame algo'}
-            onPress={handleRequestRecommendation}
-            loading={isLoading || catalogLoading}
-            disabled={!canRecommend}
-            size="lg"
-            fullWidth
-            icon={isLoading || catalogLoading ? undefined : 'sparkles-outline'}
-          />
+          <View style={styles.ctaRow}>
+            <View style={styles.ctaButton}>
+              <Button
+                label="Comida"
+                onPress={() => handleRequestRecommendation('comida')}
+                loading={isLoading && mode === 'comida'}
+                disabled={!canRecommend || isLoading}
+                size="lg"
+                fullWidth
+                icon="restaurant-outline"
+              />
+            </View>
+            <View style={styles.ctaButton}>
+              <Button
+                label="Postre"
+                onPress={() => handleRequestRecommendation('postre')}
+                loading={isLoading && mode === 'postre'}
+                disabled={!canRecommend || isLoading}
+                size="lg"
+                fullWidth
+                icon="ice-cream-outline"
+              />
+            </View>
+          </View>
+          {catalogLoading ? (
+            <Text variant="caption" color={colors.inkMuted} style={styles.ctaHint}>
+              Cargando recetas…
+            </Text>
+          ) : null}
         </View>
 
         <View style={styles.resultArea}>
@@ -205,7 +233,7 @@ export function Home() {
           ) : (
             <EmptyState
               icon="restaurant-outline"
-              title="Elegí tus filtros y tocá el botón"
+              title="Elegí tus filtros y tocá Comida o Postre"
               description="Ajustá lo que quieras (o dejalo así) y te sugerimos algo rico para cocinar."
             />
           )}
@@ -246,7 +274,10 @@ const styles = StyleSheet.create({
   chipRow: { flexDirection: 'row', gap: spacing.sm, flexWrap: 'wrap' },
   catalogError: { gap: spacing.sm, alignItems: 'flex-start' },
   catalogErrorText: { flex: 1 },
-  ctaWrap: { marginTop: spacing.xs },
+  ctaWrap: { marginTop: spacing.xs, gap: spacing.sm },
+  ctaRow: { flexDirection: 'row', gap: spacing.md },
+  ctaButton: { flex: 1 },
+  ctaHint: { textAlign: 'center' },
   resultArea: { minHeight: 120 },
   recommendation: { gap: spacing.md },
   refineGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, justifyContent: 'space-between' },

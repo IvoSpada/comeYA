@@ -8,6 +8,8 @@ export interface CatalogFilters {
   time?: TimeBand | null;
   /** common-ingredient strings the user selected in the "más filtros" modal */
   ingredients?: string[];
+  /** 'comida' (savory) or 'postre' (dessert) — see isDessertRecipe below */
+  course?: MealCourse | null;
 }
 
 export function matchesComplexity(recipe: Recipe, complexity: RecipeComplexity | null | undefined): boolean {
@@ -37,11 +39,26 @@ export function matchesSearch(recipe: Recipe, query: string): boolean {
   return recipe.title.toLowerCase().includes(query.trim().toLowerCase());
 }
 
+export type MealCourse = 'comida' | 'postre';
+
+/** Tags the catalog seed consistently uses to mark a dessert — verified against the real 100-recipe catalog: catches every dessert with no false positives (e.g. "torta frita" is a savory fried snack and correctly stays out). */
+const DESSERT_TAGS = new Set(['postre', 'dulce']);
+
+export function isDessertRecipe(recipe: Recipe): boolean {
+  return recipe.tags.some((tag) => DESSERT_TAGS.has(tag.toLowerCase()));
+}
+
+export function matchesCourse(recipe: Recipe, course: MealCourse | null | undefined): boolean {
+  if (!course) return true;
+  return isDessertRecipe(recipe) === (course === 'postre');
+}
+
 export function filterCatalog(pool: Recipe[], filters: CatalogFilters): Recipe[] {
   return pool.filter(
     (recipe) =>
       matchesComplexity(recipe, filters.complexity) &&
       matchesTimeBand(recipe, filters.time) &&
-      matchesIngredients(recipe, filters.ingredients)
+      matchesIngredients(recipe, filters.ingredients) &&
+      matchesCourse(recipe, filters.course)
   );
 }
