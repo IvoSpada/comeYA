@@ -1,0 +1,197 @@
+import { useMemo, useState } from 'react';
+import { router } from 'expo-router';
+import { ActivityIndicator, FlatList, Pressable, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { filterCatalog, matchesSearch, type TimeBand } from '@/lib/recipes/filters';
+import { useCatalog } from '@/hooks/use-catalog';
+import type { Recipe, RecipeComplexity } from '@/lib/recipes/types';
+import { Screen } from '@/components/ui/screen';
+import { Text } from '@/components/ui/text';
+import { Button } from '@/components/ui/button';
+import { EmptyState } from '@/components/ui/empty-state';
+import { SectionLabel } from '@/components/branding/section-label';
+import { FilterChip } from '@/components/filters/filter-chip';
+import { RecipeCard } from '@/components/recipe/recipe-card';
+import { ImportRecipeSheet } from '@/components/import/import-recipe-sheet';
+import { colors } from '@/lib/theme/colors';
+import { radii, spacing, minTapSize } from '@/lib/theme/tokens';
+
+const COMPLEXITY_OPTIONS: { value: RecipeComplexity; label: string }[] = [
+  { value: 'simple', label: 'Simple' },
+  { value: 'medio', label: 'Medio' },
+  { value: 'complejo', label: 'Complejo' },
+];
+
+const TIME_OPTIONS: { value: TimeBand; label: string }[] = [
+  { value: '15', label: 'Hasta 15 min' },
+  { value: '30', label: 'Hasta 30 min' },
+  { value: '60plus', label: '60 min+' },
+];
+
+export function Recetas() {
+  const { width } = useWindowDimensions();
+  const numColumns = width >= 900 ? 4 : width >= 640 ? 3 : 2;
+
+  const { recipes: catalog, loading: catalogLoading, error: catalogError, reload: reloadCatalog } = useCatalog();
+
+  const [search, setSearch] = useState('');
+  const [complexity, setComplexity] = useState<RecipeComplexity | null>(null);
+  const [time, setTime] = useState<TimeBand | null>(null);
+  const [importVisible, setImportVisible] = useState(false);
+
+  const hasActiveFilters = Boolean(search.trim()) || complexity !== null || time !== null;
+
+  const results = useMemo(() => {
+    const byChips = filterCatalog(catalog, { complexity, time });
+    return byChips.filter((recipe) => matchesSearch(recipe, search));
+  }, [catalog, search, complexity, time]);
+
+  const clearFilters = () => {
+    setSearch('');
+    setComplexity(null);
+    setTime(null);
+  };
+
+  const renderItem = ({ item }: { item: Recipe }) => (
+    <View style={styles.gridItem}>
+      <RecipeCard recipe={item} variant="grid" onPress={() => router.push(`/recipe/${item.id}`)} />
+    </View>
+  );
+
+  return (
+    <Screen>
+      <FlatList
+        key={numColumns}
+        data={results}
+        keyExtractor={(item) => item.id}
+        numColumns={numColumns}
+        renderItem={renderItem}
+        columnWrapperStyle={numColumns > 1 ? styles.row : undefined}
+        contentContainerStyle={styles.listContent}
+        showsVerticalScrollIndicator={false}
+        ListHeaderComponent={
+          <View style={styles.header}>
+            <View style={styles.searchWrap}>
+              <Ionicons name="search-outline" size={18} color={colors.inkFaint} style={styles.searchIcon} />
+              <TextInput
+                value={search}
+                onChangeText={setSearch}
+                placeholder="Buscar recetas…"
+                placeholderTextColor={colors.inkFaint}
+                style={styles.searchInput}
+              />
+              {search.length > 0 ? (
+                <Pressable onPress={() => setSearch('')} accessibilityRole="button" accessibilityLabel="Limpiar búsqueda" style={styles.clearButton}>
+                  <Ionicons name="close-circle" size={18} color={colors.inkFaint} />
+                </Pressable>
+              ) : null}
+            </View>
+
+            <View style={styles.section}>
+              <SectionLabel>Complejidad</SectionLabel>
+              <View style={styles.chipRow}>
+                {COMPLEXITY_OPTIONS.map((option) => (
+                  <FilterChip
+                    key={option.value}
+                    label={option.label}
+                    selected={complexity === option.value}
+                    onPress={() => setComplexity((current) => (current === option.value ? null : option.value))}
+                  />
+                ))}
+              </View>
+            </View>
+
+            <View style={styles.section}>
+              <SectionLabel>Tiempo</SectionLabel>
+              <View style={styles.chipRow}>
+                {TIME_OPTIONS.map((option) => (
+                  <FilterChip
+                    key={option.value}
+                    label={option.label}
+                    selected={time === option.value}
+                    onPress={() => setTime((current) => (current === option.value ? null : option.value))}
+                  />
+                ))}
+              </View>
+            </View>
+
+            <View style={styles.resultRow}>
+              <Text variant="caption" color={colors.inkMuted}>
+                {catalogLoading
+                  ? 'Cargando recetas…'
+                  : `${results.length} ${results.length === 1 ? 'receta encontrada' : 'recetas encontradas'}`}
+              </Text>
+              {hasActiveFilters ? (
+                <Pressable onPress={clearFilters} accessibilityRole="button">
+                  <Text variant="caption" color={colors.primary} weight="700">
+                    Limpiar filtros
+                  </Text>
+                </Pressable>
+              ) : null}
+            </View>
+          </View>
+        }
+        ListEmptyComponent={
+          catalogLoading ? (
+            <View style={styles.centerState}>
+              <ActivityIndicator size="large" color={colors.primary} />
+            </View>
+          ) : catalogError ? (
+            <EmptyState icon="cloud-offline-outline" title="No pudimos cargar las recetas" description={catalogError}>
+              <Button label="Reintentar" onPress={reloadCatalog} />
+            </EmptyState>
+          ) : (
+            <EmptyState
+              icon="search-outline"
+              title="No encontramos recetas"
+              description="Probá con otra búsqueda o ajustá los filtros."
+            />
+          )
+        }
+      />
+
+      <View style={styles.footer}>
+        <Button label="Agregar receta desde video" icon="videocam-outline" fullWidth onPress={() => setImportVisible(true)} />
+      </View>
+
+      <ImportRecipeSheet
+        visible={importVisible}
+        onClose={() => setImportVisible(false)}
+        onImported={(id) => {
+          setImportVisible(false);
+          router.push(`/recipe/${id}`);
+        }}
+      />
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  header: { gap: spacing.lg, marginBottom: spacing.lg },
+  listContent: { padding: spacing.xl, paddingBottom: spacing['5xl'] + minTapSize },
+  row: { gap: spacing.md },
+  gridItem: { flex: 1, marginBottom: spacing.md },
+  searchWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    minHeight: minTapSize,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radii.md,
+    paddingHorizontal: spacing.md,
+    backgroundColor: colors.surface,
+  },
+  searchIcon: { marginRight: spacing.sm },
+  searchInput: { flex: 1, color: colors.ink, fontSize: 15, paddingVertical: spacing.sm },
+  clearButton: { padding: spacing.xs },
+  section: { gap: spacing.sm },
+  chipRow: { flexDirection: 'row', gap: spacing.sm, flexWrap: 'wrap' },
+  resultRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  centerState: { paddingVertical: spacing['3xl'], alignItems: 'center' },
+  footer: {
+    position: 'absolute',
+    left: spacing.xl,
+    right: spacing.xl,
+    bottom: spacing.lg,
+  },
+});
