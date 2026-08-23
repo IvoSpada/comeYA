@@ -8,9 +8,16 @@ interface CatalogResponse {
   recipes: RawRecipeRow[];
 }
 
-/** GET /recipes — the full catalog (source='catalog' only; imported recipes never appear here). */
+/**
+ * GET /recipes — the catalog, plus the signed-in user's own imports when a
+ * token is available (the backend adds `OR user_id = <token's user>` only
+ * when it sees a valid Authorization header). Anonymous, this is
+ * catalog-only. `getStoredToken()` returning null is expected pre-login and
+ * not an error — it just means we fetch without a token.
+ */
 export async function fetchCatalogRecipes(): Promise<Recipe[]> {
-  const data = await fetchJSON<CatalogResponse>('/recipes');
+  const token = await getStoredToken();
+  const data = await fetchJSON<CatalogResponse>('/recipes', { token });
   return data.recipes.map(adaptRecipeRow);
 }
 

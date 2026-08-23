@@ -2,25 +2,38 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import type { Recipe } from '@/lib/recipes/types';
+import type { SuggestedRecipe } from '@/lib/api/chat';
 import { colors } from '@/lib/theme/colors';
 import { radii, spacing } from '@/lib/theme/tokens';
 import { Text } from '@/components/ui/text';
 import { RecipeCard } from '@/components/recipe/recipe-card';
+import { SuggestionCard, type SuggestionSaveState } from './suggestion-card';
 
 export interface ChatMessage {
   id: string;
   role: 'assistant' | 'user';
   text: string;
+  /** An existing catalog recipe the assistant matched — already in the DB, tappable. */
   recipe?: Recipe;
+  /** A recipe the assistant invented — not in the DB until the user saves it. */
+  suggestion?: SuggestedRecipe;
 }
 
 interface MessageBubbleProps {
   message: ChatMessage;
   isRecipeSaved: boolean;
   onToggleSave: (recipeId: string) => void;
+  suggestionState: SuggestionSaveState;
+  onSaveSuggestion: () => void;
 }
 
-export function MessageBubble({ message, isRecipeSaved, onToggleSave }: MessageBubbleProps) {
+export function MessageBubble({
+  message,
+  isRecipeSaved,
+  onToggleSave,
+  suggestionState,
+  onSaveSuggestion,
+}: MessageBubbleProps) {
   const isUser = message.role === 'user';
 
   return (
@@ -45,6 +58,9 @@ export function MessageBubble({ message, isRecipeSaved, onToggleSave }: MessageB
             </Text>
           </Pressable>
         </View>
+      ) : null}
+      {message.suggestion ? (
+        <SuggestionCard suggestion={message.suggestion} state={suggestionState} onSave={onSaveSuggestion} />
       ) : null}
     </View>
   );

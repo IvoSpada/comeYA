@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 import { router, useFocusEffect } from 'expo-router';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '@/lib/auth/auth-context';
 import { getGreeting } from '@/lib/time/greeting';
@@ -19,7 +19,7 @@ import { FilterChip } from '@/components/filters/filter-chip';
 import { IngredientsFilterModal } from '@/components/filters/ingredients-filter-modal';
 import { RecipeCard } from '@/components/recipe/recipe-card';
 import { colors } from '@/lib/theme/colors';
-import { spacing } from '@/lib/theme/tokens';
+import { minTapSize, spacing } from '@/lib/theme/tokens';
 import { RefineActionTile } from './refine-action-tile';
 import { MealHistoryRow } from './meal-history-row';
 
@@ -56,9 +56,16 @@ export function Home() {
   const [mode, setMode] = useState<MealCourse | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [recommendedRecipe, setRecommendedRecipe] = useState<Recipe | null>(null);
+  const [onlyMine, setOnlyMine] = useState(false);
 
-  /** The catalog narrowed to whichever course (comida/postre) is currently active — refine actions stay within it, so "algo diferente" from a dessert never surfaces a savory dish. */
-  const coursePool = useMemo(() => catalog.filter((recipe) => matchesCourse(recipe, mode)), [catalog, mode]);
+  /** How many of the fetched recipes are the user's own imports (source === 'user') — drives the toggle's count and its disabled/empty state. */
+  const myRecipes = useMemo(() => catalog.filter((recipe) => recipe.source === 'user'), [catalog]);
+
+  /** The pool everything below draws from: the full catalog, or narrowed to just the user's own imports when the toggle is on. */
+  const sourcePool = onlyMine ? myRecipes : catalog;
+
+  /** The pool narrowed to whichever course (comida/postre) is currently active — refine actions stay within it, so "algo diferente" from a dessert never surfaces a savory dish. */
+  const coursePool = useMemo(() => sourcePool.filter((recipe) => matchesCourse(recipe, mode)), [sourcePool, mode]);
 
   const [mealHistory, setMealHistory] = useState<MealHistoryEntry[]>([]);
   const [historyLoading, setHistoryLoading] = useState(true);
@@ -97,16 +104,33 @@ export function Home() {
     );
   };
 
-  const canRecommend = !catalogLoading && !catalogError && catalog.length > 0;
+  /** Also clears the current recommendation — it may not belong to the pool the toggle just switched to. */
+  const handleToggleOnlyMine = () => {
+    setOnlyMine((value) => !value);
+    setRecommendedRecipe(null);
+    setMode(null);
+  };
+
+  const canRecommend = !catalogLoading && !catalogError && sourcePool.length > 0;
+
+  /**
+   * pickRecommendation throws when its pool is empty — with the full catalog
+   * that never happened (always both courses present), but "solo mías" can
+   * easily leave one course with zero recipes (e.g. your only import is a
+   * postre). Checked per-course so each button disables independently
+   * instead of the CTA staying enabled and throwing on tap.
+   */
+  const canRecommendCourse = (course: MealCourse) =>
+    canRecommend && sourcePool.some((recipe) => matchesCourse(recipe, course));
 
   const handleRequestRecommendation = (requestedMode: MealCourse) => {
-    if (!canRecommend || isLoading) return;
+    if (!canRecommendCourse(requestedMode) || isLoading) return;
     setMode(requestedMode);
     setIsLoading(true);
     setRecommendedRecipe(null);
     // Scope to the requested course FIRST, so the complexity/time/ingredient
     // fallback (never dead-end) still can't cross from postre into comida or vice versa.
-    const pool = catalog.filter((recipe) => matchesCourse(recipe, requestedMode));
+    const pool = sourcePool.filter((recipe) => matchesCourse(recipe, requestedMode));
     setTimeout(() => {
       const next = pickRecommendation(
         { complexity: selectedComplexity, time: selectedTime, ingredients: selectedIngredients },
@@ -184,6 +208,31 @@ export function Home() {
           </View>
         ) : null}
 
+        <Pressable
+          onPress={handleToggleOnlyMine}
+          accessibilityRole="checkbox"
+          accessibilityState={{ checked: onlyMine, disabled: myRecipes.length === 0 }}
+          accessibilityLabel="Mostrar solo las recetas que subí de reels o TikTok"
+          disabled={myRecipes.length === 0}
+          style={[styles.onlyMineRow, myRecipes.length === 0 ? styles.onlyMineRowDisabled : null]}
+        >
+          <Ionicons
+            name={onlyMine ? 'checkbox' : 'square-outline'}
+            size={22}
+            color={myRecipes.length === 0 ? colors.inkFaint : onlyMine ? colors.primary : colors.inkMuted}
+          />
+          <Text
+            variant="label"
+            color={myRecipes.length === 0 ? colors.inkFaint : colors.ink}
+            style={styles.onlyMineLabel}
+          >
+            Solo lo que yo subí (reels/TikTok)
+          </Text>
+          <Text variant="caption" color={colors.inkMuted}>
+            ({myRecipes.length})
+          </Text>
+        </Pressable>
+
         <View style={styles.ctaWrap}>
           <View style={styles.ctaRow}>
             <View style={styles.ctaButton}>
@@ -191,7 +240,7 @@ export function Home() {
                 label="Comida"
                 onPress={() => handleRequestRecommendation('comida')}
                 loading={isLoading && mode === 'comida'}
-                disabled={!canRecommend || isLoading}
+                disabled={!canRecommendCourse('comida') || isLoading}
                 size="lg"
                 fullWidth
                 icon="restaurant-outline"
@@ -202,7 +251,7 @@ export function Home() {
                 label="Postre"
                 onPress={() => handleRequestRecommendation('postre')}
                 loading={isLoading && mode === 'postre'}
-                disabled={!canRecommend || isLoading}
+                disabled={!canRecommendCourse('postre') || isLoading}
                 size="lg"
                 fullWidth
                 icon="ice-cream-outline"
@@ -212,6 +261,18 @@ export function Home() {
           {catalogLoading ? (
             <Text variant="caption" color={colors.inkMuted} style={styles.ctaHint}>
               Cargando recetas…
+            </Text>
+          ) : onlyMine && sourcePool.length === 0 ? (
+            <Text variant="caption" color={colors.inkMuted} style={styles.ctaHint}>
+              Todavía no subiste ninguna receta. Importá una desde &ldquo;Agregar receta desde video&rdquo; en Recetas.
+            </Text>
+          ) : onlyMine && !canRecommendCourse('comida') ? (
+            <Text variant="caption" color={colors.inkMuted} style={styles.ctaHint}>
+              Lo que subiste hasta ahora son todo postres — todavía no hay opción de comida.
+            </Text>
+          ) : onlyMine && !canRecommendCourse('postre') ? (
+            <Text variant="caption" color={colors.inkMuted} style={styles.ctaHint}>
+              Lo que subiste hasta ahora son todo comidas — todavía no hay opción de postre.
             </Text>
           ) : null}
         </View>
@@ -274,6 +335,15 @@ const styles = StyleSheet.create({
   chipRow: { flexDirection: 'row', gap: spacing.sm, flexWrap: 'wrap' },
   catalogError: { gap: spacing.sm, alignItems: 'flex-start' },
   catalogErrorText: { flex: 1 },
+  onlyMineRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    minHeight: minTapSize,
+    paddingVertical: spacing.xs,
+  },
+  onlyMineRowDisabled: { opacity: 0.5 },
+  onlyMineLabel: { flex: 1 },
   ctaWrap: { marginTop: spacing.xs, gap: spacing.sm },
   ctaRow: { flexDirection: 'row', gap: spacing.md },
   ctaButton: { flex: 1 },

@@ -10,12 +10,35 @@ interface UseCatalogResult {
   reload: () => void;
 }
 
+/**
+ * Tab screens stay mounted once visited, so a recipe saved from another tab
+ * would otherwise never show up in an already-mounted Home/Recetas until a
+ * full app reload. Anything that adds one of the user's own recipes calls
+ * `invalidateCatalog()` and every live `useCatalog` refetches.
+ */
+let catalogVersion = 0;
+const versionListeners = new Set<() => void>();
+
+export function invalidateCatalog(): void {
+  catalogVersion += 1;
+  for (const listener of versionListeners) listener();
+}
+
 /** Fetches the real DB catalog (GET /recipes) — shared by Home and Recetas so both stay in sync with one load/error/retry story. */
 export function useCatalog(): UseCatalogResult {
   const [recipes, setRecipes] = useState<Recipe[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [reloadToken, setReloadToken] = useState(0);
+  const [version, setVersion] = useState(catalogVersion);
+
+  useEffect(() => {
+    const listener = () => setVersion(catalogVersion);
+    versionListeners.add(listener);
+    return () => {
+      versionListeners.delete(listener);
+    };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -36,7 +59,9 @@ export function useCatalog(): UseCatalogResult {
     return () => {
       active = false;
     };
-  }, [reloadToken]);
+    // `version` bumps when another screen saves a recipe — keeps the list fresh
+    // without flipping back to the loading state (the stale list stays visible).
+  }, [reloadToken, version]);
 
   const reload = useCallback(() => {
     setLoading(true);

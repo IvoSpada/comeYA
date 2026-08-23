@@ -38,18 +38,24 @@ export function Recetas() {
   const [complexity, setComplexity] = useState<RecipeComplexity | null>(null);
   const [time, setTime] = useState<TimeBand | null>(null);
   const [importVisible, setImportVisible] = useState(false);
+  const [onlyMine, setOnlyMine] = useState(false);
 
-  const hasActiveFilters = Boolean(search.trim()) || complexity !== null || time !== null;
+  /** Same source used by Home's tick — how many of the fetched recipes are the user's own imports. */
+  const myRecipes = useMemo(() => catalog.filter((recipe) => recipe.source === 'user'), [catalog]);
+
+  const hasActiveFilters = Boolean(search.trim()) || complexity !== null || time !== null || onlyMine;
 
   const results = useMemo(() => {
-    const byChips = filterCatalog(catalog, { complexity, time });
+    const sourceScoped = onlyMine ? myRecipes : catalog;
+    const byChips = filterCatalog(sourceScoped, { complexity, time });
     return byChips.filter((recipe) => matchesSearch(recipe, search));
-  }, [catalog, search, complexity, time]);
+  }, [catalog, myRecipes, onlyMine, search, complexity, time]);
 
   const clearFilters = () => {
     setSearch('');
     setComplexity(null);
     setTime(null);
+    setOnlyMine(false);
   };
 
   const renderItem = ({ item }: { item: Recipe }) => (
@@ -86,6 +92,31 @@ export function Recetas() {
                 </Pressable>
               ) : null}
             </View>
+
+            <Pressable
+              onPress={() => setOnlyMine((value) => !value)}
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: onlyMine, disabled: myRecipes.length === 0 }}
+              accessibilityLabel="Mostrar solo las recetas que subí de reels o TikTok"
+              disabled={myRecipes.length === 0}
+              style={[styles.onlyMineRow, myRecipes.length === 0 ? styles.onlyMineRowDisabled : null]}
+            >
+              <Ionicons
+                name={onlyMine ? 'checkbox' : 'square-outline'}
+                size={22}
+                color={myRecipes.length === 0 ? colors.inkFaint : onlyMine ? colors.primary : colors.inkMuted}
+              />
+              <Text
+                variant="label"
+                color={myRecipes.length === 0 ? colors.inkFaint : colors.ink}
+                style={styles.onlyMineLabel}
+              >
+                Solo lo que yo subí (reels/TikTok)
+              </Text>
+              <Text variant="caption" color={colors.inkMuted}>
+                ({myRecipes.length})
+              </Text>
+            </Pressable>
 
             <View style={styles.section}>
               <SectionLabel>Complejidad</SectionLabel>
@@ -140,6 +171,12 @@ export function Recetas() {
             <EmptyState icon="cloud-offline-outline" title="No pudimos cargar las recetas" description={catalogError}>
               <Button label="Reintentar" onPress={reloadCatalog} />
             </EmptyState>
+          ) : onlyMine && myRecipes.length === 0 ? (
+            <EmptyState
+              icon="videocam-outline"
+              title="Todavía no subiste ninguna receta"
+              description='Importá una con "Agregar receta desde video" ahí abajo.'
+            />
           ) : (
             <EmptyState
               icon="search-outline"
@@ -185,6 +222,15 @@ const styles = StyleSheet.create({
   searchInput: { flex: 1, color: colors.ink, fontSize: 15, paddingVertical: spacing.sm },
   clearButton: { padding: spacing.xs },
   section: { gap: spacing.sm },
+  onlyMineRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    minHeight: minTapSize,
+    paddingVertical: spacing.xs,
+  },
+  onlyMineRowDisabled: { opacity: 0.5 },
+  onlyMineLabel: { flex: 1 },
   chipRow: { flexDirection: 'row', gap: spacing.sm, flexWrap: 'wrap' },
   resultRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   centerState: { paddingVertical: spacing['3xl'], alignItems: 'center' },
