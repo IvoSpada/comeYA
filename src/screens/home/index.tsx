@@ -7,7 +7,7 @@ import { getGreeting } from '@/lib/time/greeting';
 import { fetchMealHistory, type MealHistoryEntry } from '@/lib/api/meals';
 import { pickByComplexityStep, pickByTagOverlap, pickRecommendation } from '@/lib/recipes/recommend';
 import { useCatalog } from '@/hooks/use-catalog';
-import { matchesCourse, type MealCourse, type TimeBand } from '@/lib/recipes/filters';
+import { filterCatalog, type MealCourse, type TimeBand } from '@/lib/recipes/filters';
 import type { Recipe, RecipeComplexity } from '@/lib/recipes/types';
 import { Screen } from '@/components/ui/screen';
 import { Text } from '@/components/ui/text';
@@ -64,8 +64,27 @@ export function Home() {
   /** The pool everything below draws from: the full catalog, or narrowed to just the user's own imports when the toggle is on. */
   const sourcePool = onlyMine ? myRecipes : catalog;
 
-  /** The pool narrowed to whichever course (comida/postre) is currently active — refine actions stay within it, so "algo diferente" from a dessert never surfaces a savory dish. */
-  const coursePool = useMemo(() => sourcePool.filter((recipe) => matchesCourse(recipe, mode)), [sourcePool, mode]);
+  /**
+   * The real candidate pools, one per course, with EVERY active filter applied
+   * (complexity, time, ingredients). These drive both the recommendation and
+   * whether each button is enabled, so a button is never tappable when it has
+   * nothing to offer.
+   */
+  const activeFilters = useMemo(
+    () => ({ complexity: selectedComplexity, time: selectedTime, ingredients: selectedIngredients }),
+    [selectedComplexity, selectedTime, selectedIngredients]
+  );
+  const comidaPool = useMemo(
+    () => filterCatalog(sourcePool, { ...activeFilters, course: 'comida' }),
+    [sourcePool, activeFilters]
+  );
+  const postrePool = useMemo(
+    () => filterCatalog(sourcePool, { ...activeFilters, course: 'postre' }),
+    [sourcePool, activeFilters]
+  );
+
+  /** Refine actions stay inside the pool the current recommendation came from. */
+  const coursePool = mode === 'postre' ? postrePool : mode === 'comida' ? comidaPool : sourcePool;
 
   const [mealHistory, setMealHistory] = useState<MealHistoryEntry[]>([]);
   const [historyLoading, setHistoryLoading] = useState(true);
@@ -114,29 +133,22 @@ export function Home() {
   const canRecommend = !catalogLoading && !catalogError && sourcePool.length > 0;
 
   /**
-   * pickRecommendation throws when its pool is empty — with the full catalog
-   * that never happened (always both courses present), but "solo mías" can
-   * easily leave one course with zero recipes (e.g. your only import is a
-   * postre). Checked per-course so each button disables independently
-   * instead of the CTA staying enabled and throwing on tap.
+   * pickRecommendation throws on an empty pool, so each button is enabled only
+   * when its own course actually has candidates left after every filter. That
+   * way "solo mías" or a strict ingredient combination disables the button and
+   * explains itself, instead of the CTA throwing on tap.
    */
-  const canRecommendCourse = (course: MealCourse) =>
-    canRecommend && sourcePool.some((recipe) => matchesCourse(recipe, course));
+  const poolForCourse = (course: MealCourse) => (course === 'comida' ? comidaPool : postrePool);
+  const canRecommendCourse = (course: MealCourse) => canRecommend && poolForCourse(course).length > 0;
 
   const handleRequestRecommendation = (requestedMode: MealCourse) => {
     if (!canRecommendCourse(requestedMode) || isLoading) return;
+    const pool = poolForCourse(requestedMode);
     setMode(requestedMode);
     setIsLoading(true);
     setRecommendedRecipe(null);
-    // Scope to the requested course FIRST, so the complexity/time/ingredient
-    // fallback (never dead-end) still can't cross from postre into comida or vice versa.
-    const pool = sourcePool.filter((recipe) => matchesCourse(recipe, requestedMode));
     setTimeout(() => {
-      const next = pickRecommendation(
-        { complexity: selectedComplexity, time: selectedTime, ingredients: selectedIngredients },
-        pool
-      );
-      setRecommendedRecipe(next);
+      setRecommendedRecipe(pickRecommendation(pool));
       setIsLoading(false);
     }, RECOMMENDATION_DELAY_MS);
   };
@@ -266,13 +278,17 @@ export function Home() {
             <Text variant="caption" color={colors.inkMuted} style={styles.ctaHint}>
               Todavía no subiste ninguna receta. Importá una desde &ldquo;Agregar receta desde video&rdquo; en Recetas.
             </Text>
-          ) : onlyMine && !canRecommendCourse('comida') ? (
+          ) : comidaPool.length === 0 && postrePool.length === 0 ? (
             <Text variant="caption" color={colors.inkMuted} style={styles.ctaHint}>
-              Lo que subiste hasta ahora son todo postres — todavía no hay opción de comida.
+              Con esos filtros no nos queda ninguna receta. Probá sacando alguno.
             </Text>
-          ) : onlyMine && !canRecommendCourse('postre') ? (
+          ) : comidaPool.length === 0 ? (
             <Text variant="caption" color={colors.inkMuted} style={styles.ctaHint}>
-              Lo que subiste hasta ahora son todo comidas — todavía no hay opción de postre.
+              Con esos filtros no hay comidas — probá con postre o sacá algún filtro.
+            </Text>
+          ) : postrePool.length === 0 ? (
+            <Text variant="caption" color={colors.inkMuted} style={styles.ctaHint}>
+              Con esos filtros no hay postres — probá con comida o sacá algún filtro.
             </Text>
           ) : null}
         </View>

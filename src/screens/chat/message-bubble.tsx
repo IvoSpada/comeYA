@@ -21,16 +21,19 @@ export interface ChatMessage {
 
 interface MessageBubbleProps {
   message: ChatMessage;
-  isRecipeSaved: boolean;
-  onToggleSave: (recipeId: string) => void;
+  /** Real, persisted favourite state for a catalog recipe (not a local bookmark). */
+  isFavorite: boolean;
+  favoritePending: boolean;
+  onToggleFavorite: (recipe: Recipe) => void;
   suggestionState: SuggestionSaveState;
   onSaveSuggestion: () => void;
 }
 
 export function MessageBubble({
   message,
-  isRecipeSaved,
-  onToggleSave,
+  isFavorite,
+  favoritePending,
+  onToggleFavorite,
   suggestionState,
   onSaveSuggestion,
 }: MessageBubbleProps) {
@@ -47,14 +50,16 @@ export function MessageBubble({
         <View style={styles.recipeWrap}>
           <RecipeCard recipe={message.recipe} variant="featured" onPress={() => router.push(`/recipe/${message.recipe!.id}`)} />
           <Pressable
-            onPress={() => onToggleSave(message.recipe!.id)}
+            onPress={() => onToggleFavorite(message.recipe!)}
+            disabled={favoritePending}
             accessibilityRole="button"
-            accessibilityLabel={isRecipeSaved ? 'Quitar de guardadas' : 'Guardar receta'}
-            style={styles.saveButton}
+            accessibilityLabel={isFavorite ? 'Quitar de favoritas' : 'Guardar en favoritas'}
+            accessibilityState={{ selected: isFavorite, disabled: favoritePending }}
+            style={[styles.saveButton, favoritePending && styles.saveButtonPending]}
           >
-            <Ionicons name={isRecipeSaved ? 'checkmark-circle' : 'bookmark-outline'} size={16} color={isRecipeSaved ? colors.accent : colors.primary} />
-            <Text variant="label" color={isRecipeSaved ? colors.accent : colors.primary}>
-              {isRecipeSaved ? 'Guardada' : 'Guardar receta'}
+            <Ionicons name={isFavorite ? 'heart' : 'heart-outline'} size={16} color={isFavorite ? colors.primary : colors.inkMuted} />
+            <Text variant="label" color={isFavorite ? colors.primary : colors.inkMuted}>
+              {isFavorite ? 'En favoritas' : 'Guardar en favoritas'}
             </Text>
           </Pressable>
         </View>
@@ -75,4 +80,5 @@ const styles = StyleSheet.create({
   bubbleAssistant: { backgroundColor: colors.surfaceMuted, borderBottomLeftRadius: radii.sm },
   recipeWrap: { gap: spacing.sm },
   saveButton: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, alignSelf: 'flex-start' },
+  saveButtonPending: { opacity: 0.5 },
 });

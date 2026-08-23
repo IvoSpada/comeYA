@@ -38,6 +38,24 @@ export async function recordMealEaten(recipeId: string, recipeTitle: string): Pr
   });
 }
 
+interface EatenTodayResponse {
+  ok: true;
+  eatenToday: boolean;
+  times: number;
+}
+
+/**
+ * GET /meals/today — whether this recipe was already marked as cooked today.
+ * The day comparison happens in SQL against CURRENT_DATE (the same clock that
+ * wrote `eaten_at`), so it can't disagree with the device's timezone.
+ */
+export async function fetchEatenToday(recipeId: string): Promise<{ eatenToday: boolean; times: number }> {
+  const token = await getStoredToken();
+  if (!token) return { eatenToday: false, times: 0 };
+  const data = await fetchJSON<EatenTodayResponse>(`/meals/today?recipeId=${encodeURIComponent(recipeId)}`, { token });
+  return { eatenToday: data.eatenToday, times: data.times };
+}
+
 interface MealsResponse {
   ok: true;
   meals: RawMealRow[];

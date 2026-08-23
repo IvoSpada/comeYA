@@ -2,53 +2,39 @@ import { useState } from 'react';
 import { Alert, KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { importRecipeFromUrl } from '@/lib/api/recipes';
-import { cacheRecipe } from '@/lib/recipes/recipe-cache';
 import { colors } from '@/lib/theme/colors';
 import { radii, spacing, minTapSize } from '@/lib/theme/tokens';
 import { Text } from '@/components/ui/text';
 import { Button } from '@/components/ui/button';
-import { LoadingState } from '@/components/ui/loading-state';
-
-const IMPORT_LOADING_MESSAGES = [
-  'Descargando el video…',
-  'Analizando la receta con IA…',
-  'Todavía trabajando en esto…',
-  'Ya casi terminamos…',
-];
 
 interface ImportRecipeSheetProps {
   visible: boolean;
   onClose: () => void;
-  onImported: (recipeId: string) => void;
+  /** Hands the URL off and returns immediately — the extraction runs in the background. */
+  onSubmit: (url: string) => void;
 }
 
-export function ImportRecipeSheet({ visible, onClose, onImported }: ImportRecipeSheetProps) {
+/**
+ * Just the form. The extraction itself is owned by the screen so it keeps
+ * running after this closes — the user gets a tappable toast when it lands
+ * instead of being held here for ~30s watching a spinner.
+ */
+export function ImportRecipeSheet({ visible, onClose, onSubmit }: ImportRecipeSheetProps) {
   const insets = useSafeAreaInsets();
   const [url, setUrl] = useState('');
-  const [loading, setLoading] = useState(false);
 
   const handleRequestClose = () => {
-    if (loading) return; // a request in flight can't be silently abandoned
     onClose();
   };
 
-  const handleSubmit = async () => {
-    if (!url.trim()) {
+  const handleSubmit = () => {
+    const trimmed = url.trim();
+    if (!trimmed) {
       Alert.alert('Atención', 'Ingresá un enlace válido');
       return;
     }
-    setLoading(true);
-    try {
-      const recipe = await importRecipeFromUrl(url.trim());
-      cacheRecipe(recipe);
-      setLoading(false);
-      setUrl('');
-      onImported(recipe.id);
-    } catch (error) {
-      setLoading(false);
-      Alert.alert('Error al importar', error instanceof Error ? error.message : 'Ocurrió un error inesperado.');
-    }
+    setUrl('');
+    onSubmit(trimmed);
   };
 
   return (
@@ -63,34 +49,32 @@ export function ImportRecipeSheet({ visible, onClose, onImported }: ImportRecipe
             <Text variant="subtitle">Agregar receta desde video</Text>
             <Pressable
               onPress={handleRequestClose}
-              disabled={loading}
               accessibilityRole="button"
               accessibilityLabel="Cerrar"
-              style={[styles.closeButton, loading && styles.closeButtonDisabled]}
+              style={styles.closeButton}
             >
               <Ionicons name="close" size={20} color={colors.inkMuted} />
             </Pressable>
           </View>
 
-          {loading ? (
-            <LoadingState messages={IMPORT_LOADING_MESSAGES} />
-          ) : (
-            <View style={styles.form}>
-              <Text variant="body" color={colors.inkMuted}>
-                Pegá el enlace de Instagram o TikTok y te armamos la receta.
-              </Text>
-              <TextInput
-                value={url}
-                onChangeText={setUrl}
-                placeholder="Pegá el enlace de Instagram o TikTok…"
-                placeholderTextColor={colors.inkFaint}
-                autoCapitalize="none"
-                autoCorrect={false}
-                style={styles.input}
-              />
-              <Button label="Extraer receta" onPress={handleSubmit} fullWidth size="lg" icon="link-outline" />
-            </View>
-          )}
+          <View style={styles.form}>
+            <Text variant="body" color={colors.inkMuted}>
+              Pegá el enlace de Instagram o TikTok y te armamos la receta. Podés seguir usando la app mientras
+              tanto — te avisamos cuando esté lista.
+            </Text>
+            <TextInput
+              value={url}
+              onChangeText={setUrl}
+              placeholder="Pegá el enlace de Instagram o TikTok…"
+              placeholderTextColor={colors.inkFaint}
+              autoCapitalize="none"
+              autoCorrect={false}
+              style={styles.input}
+              onSubmitEditing={handleSubmit}
+              returnKeyType="go"
+            />
+            <Button label="Extraer receta" onPress={handleSubmit} fullWidth size="lg" icon="link-outline" />
+          </View>
         </View>
       </KeyboardAvoidingView>
     </Modal>
@@ -109,7 +93,6 @@ const styles = StyleSheet.create({
   },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: spacing.md },
   closeButton: { width: minTapSize - 12, height: minTapSize - 12, alignItems: 'center', justifyContent: 'center' },
-  closeButtonDisabled: { opacity: 0.3 },
   form: { gap: spacing.lg, paddingBottom: spacing.md },
   input: {
     minHeight: minTapSize,

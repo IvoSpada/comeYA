@@ -4,7 +4,7 @@ import { colors } from '@/lib/theme/colors';
 import { radii, spacing, minTapSize } from '@/lib/theme/tokens';
 import { Text } from './text';
 
-type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
+type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'success';
 type Size = 'md' | 'lg';
 
 interface ButtonProps {
@@ -24,6 +24,7 @@ const VARIANT_STYLES: Record<Variant, { bg: string; fg: string; border?: string 
   secondary: { bg: colors.surfaceMuted, fg: colors.ink },
   ghost: { bg: 'transparent', fg: colors.primary, border: colors.border },
   danger: { bg: colors.dangerSoft, fg: colors.danger },
+  success: { bg: colors.accent, fg: colors.white },
 };
 
 export function Button({

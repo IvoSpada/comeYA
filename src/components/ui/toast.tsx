@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Animated, StyleSheet } from 'react-native';
+import { ActivityIndicator, Animated, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { colors } from '@/lib/theme/colors';
@@ -12,14 +12,21 @@ interface ToastProps {
   icon?: keyof typeof Ionicons.glyphMap;
   /** Extra offset above the safe-area bottom inset, e.g. to clear a fixed CTA bar. */
   bottomOffset?: number;
+  /** When set the whole banner becomes tappable and shows a trailing affordance. */
+  onPress?: () => void;
+  /** Short trailing hint next to the chevron, e.g. "Ver". Only shown with onPress. */
+  actionLabel?: string;
+  /** Swaps the icon for a spinner — for work still in progress. */
+  busy?: boolean;
 }
 
 /**
- * Floating, auto-positioned confirmation banner. The caller owns visibility
- * and auto-hide timing (e.g. a setTimeout that flips `visible` back to false)
- * — this component only handles presentation.
+ * Floating confirmation banner. The caller owns visibility and auto-hide
+ * timing — this component only handles presentation. When `onPress` is given
+ * it becomes a real button (otherwise it stays pointer-transparent so it
+ * never eats taps meant for the screen underneath).
  */
-export function Toast({ visible, message, icon = 'checkmark-circle', bottomOffset = 0 }: ToastProps) {
+export function Toast({ visible, message, icon = 'checkmark-circle', bottomOffset = 0, onPress, actionLabel, busy }: ToastProps) {
   const insets = useSafeAreaInsets();
   const [opacity] = useState(() => new Animated.Value(0));
 
@@ -33,24 +40,53 @@ export function Toast({ visible, message, icon = 'checkmark-circle', bottomOffse
 
   if (!visible) return null;
 
-  return (
-    <Animated.View
-      pointerEvents="none"
-      style={[styles.root, { opacity, bottom: insets.bottom + spacing.lg + bottomOffset }]}
-    >
-      <Ionicons name={icon} size={20} color={colors.white} style={styles.icon} />
+  const content = (
+    <>
+      {busy ? (
+        <ActivityIndicator color={colors.white} style={styles.icon} />
+      ) : (
+        <Ionicons name={icon} size={20} color={colors.white} style={styles.icon} />
+      )}
       <Text variant="label" color={colors.white} style={styles.message}>
         {message}
       </Text>
+      {onPress ? (
+        <View style={styles.action}>
+          {actionLabel ? (
+            <Text variant="label" color={colors.white}>
+              {actionLabel}
+            </Text>
+          ) : null}
+          <Ionicons name="chevron-forward" size={16} color={colors.white} />
+        </View>
+      ) : null}
+    </>
+  );
+
+  return (
+    <Animated.View
+      pointerEvents={onPress ? 'box-none' : 'none'}
+      style={[styles.wrap, { opacity, bottom: insets.bottom + spacing.lg + bottomOffset }]}
+    >
+      {onPress ? (
+        <Pressable
+          onPress={onPress}
+          accessibilityRole="button"
+          accessibilityLabel={actionLabel ? `${message}. ${actionLabel}` : message}
+          style={({ pressed }) => [styles.banner, pressed && styles.bannerPressed]}
+        >
+          {content}
+        </Pressable>
+      ) : (
+        <View style={styles.banner}>{content}</View>
+      )}
     </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
-  root: {
-    position: 'absolute',
-    left: spacing.xl,
-    right: spacing.xl,
+  wrap: { position: 'absolute', left: spacing.xl, right: spacing.xl },
+  banner: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: colors.ink,
@@ -59,6 +95,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     ...shadow.floating,
   },
+  bannerPressed: { opacity: 0.9 },
   icon: { marginRight: spacing.sm },
   message: { flex: 1 },
+  action: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, marginLeft: spacing.sm },
 });

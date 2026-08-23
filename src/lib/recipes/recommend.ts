@@ -1,4 +1,3 @@
-import { filterCatalog, type CatalogFilters } from './filters';
 import type { Recipe, RecipeComplexity } from './types';
 
 const COMPLEXITY_ORDER: RecipeComplexity[] = ['simple', 'medio', 'complejo'];
@@ -41,19 +40,13 @@ export function pickByComplexityStep(current: Recipe, direction: 'down' | 'up', 
 }
 
 /**
- * Builds the candidate pool for Home's "Recomendame algo" CTA: the catalog
- * narrowed by whichever preference chips are active, falling back to the
- * full catalog when a combination matches nothing — the CTA must never
- * dead-end just because the user picked an unlucky combination of filters.
+ * Picks at random from an ALREADY-FILTERED pool. There is deliberately no
+ * fallback to the unfiltered catalog: the filters have to actually bite, so
+ * when a combination matches nothing the caller disables the CTA and says why
+ * instead of silently recommending something that ignores the filters.
  */
-export function buildRecommendationPool(filters: CatalogFilters, pool: Recipe[]): Recipe[] {
-  const filtered = filterCatalog(pool, filters);
-  return filtered.length > 0 ? filtered : pool;
-}
-
-export function pickRecommendation(filters: CatalogFilters, pool: Recipe[]): Recipe {
-  const candidates = buildRecommendationPool(filters, pool);
-  const choice = pickRandom(candidates);
+export function pickRecommendation(pool: Recipe[]): Recipe {
+  const choice = pickRandom(pool);
   if (!choice) {
     throw new Error('No hay recetas disponibles para recomendar.');
   }

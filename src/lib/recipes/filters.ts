@@ -24,11 +24,15 @@ export function matchesTimeBand(recipe: Recipe, band: TimeBand | null | undefine
   return recipe.timeMinutes >= 60;
 }
 
-/** A recipe matches if at least one of its ingredient names contains (case-insensitively) at least one selected ingredient. */
+/**
+ * A recipe matches only if it contains EVERY selected ingredient (AND, not OR):
+ * picking "Pollo" + "Arroz" means recipes that have both. With nothing selected
+ * the filter is inert.
+ */
 export function matchesIngredients(recipe: Recipe, selected: string[] | undefined): boolean {
   if (!selected || selected.length === 0) return true;
   const ingredientNames = recipe.ingredients.map((ingredient) => ingredient.name.toLowerCase());
-  return selected.some((selectedName) => {
+  return selected.every((selectedName) => {
     const needle = selectedName.toLowerCase();
     return ingredientNames.some((name) => name.includes(needle));
   });

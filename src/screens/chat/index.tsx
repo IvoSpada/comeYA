@@ -1,13 +1,15 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { router } from 'expo-router';
 import { FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { saveChatRecipe, sendChatMessage, type ChatHistoryTurn, type SuggestedRecipe } from '@/lib/api/chat';
 import { cacheRecipe } from '@/lib/recipes/recipe-cache';
 import { invalidateCatalog } from '@/hooks/use-catalog';
+import { useFavorites } from '@/lib/favorites/favorites-store';
+import { useToast } from '@/lib/ui/toast-context';
+import type { Recipe } from '@/lib/recipes/types';
 import { CHAT_OPENING_MESSAGE } from '@/lib/chat/mock-replies';
 import { Screen } from '@/components/ui/screen';
-import { Toast } from '@/components/ui/toast';
 import { colors } from '@/lib/theme/colors';
 import { radii, spacing, minTapSize } from '@/lib/theme/tokens';
 import { MessageBubble, type ChatMessage } from './message-bubble';
@@ -21,27 +23,21 @@ function nextId(): string {
 }
 
 const IDLE_SAVE_STATE: SuggestionSaveState = { status: 'idle' };
-/** Roughly the input bar's height, so the toast floats above it instead of behind it. */
-const INPUT_BAR_HEIGHT = 64;
-const TOAST_DURATION_MS = 2600;
+/** Clears the chat input bar so the toast floats above it instead of behind it. */
+const TOAST_OFFSET_ABOVE_INPUT = 64;
 
 export function Chat() {
   const [messages, setMessages] = useState<ChatMessage[]>([{ id: nextId(), role: 'assistant', text: CHAT_OPENING_MESSAGE }]);
   const [input, setInput] = useState('');
   const [isReplying, setIsReplying] = useState(false);
-  const [savedRecipeIds, setSavedRecipeIds] = useState<string[]>([]);
   /** Save progress for assistant-invented recipes, keyed by the message that carries them. */
   const [suggestionStates, setSuggestionStates] = useState<Record<string, SuggestionSaveState>>({});
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
   const listRef = useRef<FlatList<ChatMessage>>(null);
 
-  const scrollToEnd = () => requestAnimationFrame(() => listRef.current?.scrollToEnd({ animated: true }));
+  const { showToast } = useToast();
+  const { isFavorite, isPending, toggle } = useFavorites();
 
-  useEffect(() => {
-    if (!toastMessage) return;
-    const timer = setTimeout(() => setToastMessage(null), TOAST_DURATION_MS);
-    return () => clearTimeout(timer);
-  }, [toastMessage]);
+  const scrollToEnd = () => requestAnimationFrame(() => listRef.current?.scrollToEnd({ animated: true }));
 
   const handleSend = async () => {
     const text = input.trim();
@@ -79,8 +75,24 @@ export function Chat() {
     }
   };
 
-  const toggleSaved = (recipeId: string) => {
-    setSavedRecipeIds((current) => (current.includes(recipeId) ? current.filter((id) => id !== recipeId) : [...current, recipeId]));
+  const handleToggleFavorite = async (recipe: Recipe) => {
+    try {
+      const nowFavorite = await toggle(recipe);
+      showToast({
+        message: nowFavorite ? 'Agregada a favoritas' : 'Quitada de favoritas',
+        icon: nowFavorite ? 'heart' : 'heart-dislike-outline',
+        actionLabel: nowFavorite ? 'Ver' : undefined,
+        onPress: nowFavorite ? () => router.push(`/recipe/${recipe.id}`) : undefined,
+        bottomOffset: TOAST_OFFSET_ABOVE_INPUT,
+        duration: 2200,
+      });
+    } catch (error) {
+      showToast({
+        message: error instanceof Error ? error.message : 'No pudimos actualizar favoritos.',
+        icon: 'alert-circle',
+        bottomOffset: TOAST_OFFSET_ABOVE_INPUT,
+      });
+    }
   };
 
   const handleSaveSuggestion = async (messageId: string, suggestion: SuggestedRecipe) => {
@@ -97,7 +109,13 @@ export function Chat() {
       // so the recipe really is there when the toast says it was saved.
       invalidateCatalog();
       setSuggestionStates((states) => ({ ...states, [messageId]: { status: 'saved', recipeId: saved.id } }));
-      setToastMessage('Receta guardada en tus recetas');
+      showToast({
+        message: `Guardada: ${saved.title}`,
+        icon: 'sparkles',
+        actionLabel: 'Ver',
+        onPress: () => router.push(`/recipe/${saved.id}`),
+        bottomOffset: TOAST_OFFSET_ABOVE_INPUT,
+      });
     } catch (err) {
       const message = err instanceof Error ? err.message : 'No pudimos guardar la receta.';
       setSuggestionStates((states) => ({ ...states, [messageId]: { status: 'error', message } }));
@@ -116,8 +134,9 @@ export function Chat() {
           renderItem={({ item }) => (
             <MessageBubble
               message={item}
-              isRecipeSaved={Boolean(item.recipe && savedRecipeIds.includes(item.recipe.id))}
-              onToggleSave={toggleSaved}
+              isFavorite={Boolean(item.recipe && isFavorite(item.recipe.id))}
+              favoritePending={Boolean(item.recipe && isPending(item.recipe.id))}
+              onToggleFavorite={handleToggleFavorite}
               suggestionState={suggestionStates[item.id] ?? IDLE_SAVE_STATE}
               onSaveSuggestion={() => item.suggestion && handleSaveSuggestion(item.id, item.suggestion)}
             />
@@ -160,8 +179,6 @@ export function Chat() {
           </Pressable>
         </View>
       </KeyboardAvoidingView>
-
-      <Toast visible={toastMessage !== null} message={toastMessage ?? ''} bottomOffset={INPUT_BAR_HEIGHT} />
     </Screen>
   );
 }

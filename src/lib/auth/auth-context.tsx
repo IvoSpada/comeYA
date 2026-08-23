@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import type { User } from '../recipes/types';
 import { authenticateWithGoogle, fetchCurrentUser } from '../api/auth';
 import { clearSession, getSession, setSession, updateStoredUser } from '../storage/secure-session';
+import { resetFavorites } from '../favorites/favorites-store';
 import { signOutOfGoogle } from './google-signin';
 
 type AuthStatus = 'loading' | 'signed-out' | 'signed-in';
@@ -66,6 +67,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = useCallback(async () => {
     await Promise.all([clearSession(), signOutOfGoogle()]);
+    // Favourites are cached per session — drop them so the next account that
+    // signs in on this device never inherits the previous user's.
+    resetFavorites();
     setToken(null);
     setUser(null);
     setStatus('signed-out');
