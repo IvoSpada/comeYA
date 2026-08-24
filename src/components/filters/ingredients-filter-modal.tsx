@@ -6,6 +6,7 @@ import { colors } from '@/lib/theme/colors';
 import { radii, spacing, minTapSize } from '@/lib/theme/tokens';
 import { Text } from '@/components/ui/text';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 
 interface IngredientsFilterModalProps {
   visible: boolean;
@@ -29,23 +30,14 @@ export function IngredientsFilterModal({ visible, selected, onToggle, onClose }:
           </Pressable>
         </View>
         <ScrollView style={styles.list} showsVerticalScrollIndicator={false}>
-          {COMMON_INGREDIENTS.map((ingredient) => {
-            const isSelected = selected.includes(ingredient);
-            return (
-              <Pressable
-                key={ingredient}
-                onPress={() => onToggle(ingredient)}
-                accessibilityRole="checkbox"
-                accessibilityState={{ checked: isSelected }}
-                style={styles.row}
-              >
-                <View style={[styles.checkbox, isSelected && styles.checkboxChecked]}>
-                  {isSelected ? <Ionicons name="checkmark" size={14} color={colors.white} /> : null}
-                </View>
-                <Text variant="body">{ingredient}</Text>
-              </Pressable>
-            );
-          })}
+          {COMMON_INGREDIENTS.map((ingredient) => (
+            <Checkbox
+              key={ingredient}
+              label={ingredient}
+              checked={selected.includes(ingredient)}
+              onPress={() => onToggle(ingredient)}
+            />
+          ))}
         </ScrollView>
         <View style={styles.footer}>
           <Button label={`Listo (${selected.length})`} onPress={onClose} fullWidth />

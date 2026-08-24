@@ -1,4 +1,5 @@
 import { Pressable, StyleSheet } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { colors } from '@/lib/theme/colors';
 import { radii, spacing, minTapSize } from '@/lib/theme/tokens';
 import { Text } from '@/components/ui/text';
@@ -7,6 +8,9 @@ interface FilterChipProps {
   label: string;
   selected: boolean;
   onPress: () => void;
+  /** Ionicon opcional a la derecha, p.ej. el chevron del chip que abre un sheet. */
+  icon?: keyof typeof Ionicons.glyphMap;
+  accessibilityLabel?: string;
 }
 
 /**
@@ -14,27 +18,33 @@ interface FilterChipProps {
  * what selection means (Home's chips are preferences that narrow the
  * recommendation pool; Recetas' are live grid filters).
  */
-export function FilterChip({ label, selected, onPress }: FilterChipProps) {
+export function FilterChip({ label, selected, onPress, icon, accessibilityLabel }: FilterChipProps) {
+  const foreground = selected ? colors.white : colors.ink;
+
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
       accessibilityState={{ selected }}
+      accessibilityLabel={accessibilityLabel ?? label}
       style={[styles.root, selected ? styles.selected : styles.unselected]}
     >
-      <Text variant="label" color={selected ? colors.white : colors.ink}>
+      <Text variant="label" color={foreground}>
         {label}
       </Text>
+      {icon ? <Ionicons name={icon} size={14} color={foreground} /> : null}
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   root: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
     minHeight: minTapSize - 8,
     borderRadius: radii.pill,
     paddingHorizontal: spacing.lg,
-    alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
   },

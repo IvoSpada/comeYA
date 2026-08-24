@@ -1,5 +1,6 @@
 import { fetchJSON } from './client';
 import { getStoredToken } from '../storage/secure-session';
+import { capitalizeTitle } from './adapters';
 
 export interface MealHistoryEntry {
   id: string;
@@ -20,7 +21,7 @@ function adaptMealRow(raw: RawMealRow): MealHistoryEntry {
   return {
     id: raw.id,
     recipeId: raw.recipe_id,
-    recipeTitle: raw.recipe_title_snapshot,
+    recipeTitle: capitalizeTitle(raw.recipe_title_snapshot),
     eatenAt: raw.eaten_at,
   };
 }

@@ -5,6 +5,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { saveChatRecipe, sendChatMessage, type ChatHistoryTurn, type SuggestedRecipe } from '@/lib/api/chat';
 import { cacheRecipe } from '@/lib/recipes/recipe-cache';
 import { invalidateCatalog } from '@/hooks/use-catalog';
+import { useCooldown } from '@/hooks/use-cooldown';
+import { ApiError } from '@/lib/api/client';
 import { useFavorites } from '@/lib/favorites/favorites-store';
 import { useToast } from '@/lib/ui/toast-context';
 import type { Recipe } from '@/lib/recipes/types';
@@ -12,6 +14,7 @@ import { CHAT_OPENING_MESSAGE } from '@/lib/chat/mock-replies';
 import { Screen } from '@/components/ui/screen';
 import { colors } from '@/lib/theme/colors';
 import { radii, spacing, minTapSize } from '@/lib/theme/tokens';
+import { Text } from '@/components/ui/text';
 import { MessageBubble, type ChatMessage } from './message-bubble';
 import { type SuggestionSaveState } from './suggestion-card';
 import { TypingIndicator } from './typing-indicator';
@@ -37,11 +40,18 @@ export function Chat() {
   const { showToast } = useToast();
   const { isFavorite, isPending, toggle } = useFavorites();
 
+  /**
+   * El backend limita el chat por usuario (cuesta plata cada mensaje). Cuando
+   * responde 429 dice cuántos segundos faltan: acá se muestran, en vez de
+   * dejar a la persona tocando "enviar" para comerse otro rechazo.
+   */
+  const cooldown = useCooldown();
+
   const scrollToEnd = () => requestAnimationFrame(() => listRef.current?.scrollToEnd({ animated: true }));
 
   const handleSend = async () => {
     const text = input.trim();
-    if (!text || isReplying) return;
+    if (!text || isReplying || cooldown.active) return;
 
     // Snapshot BEFORE pushing the new user message — this is exactly the prior
     // turns the backend needs as context; the new message goes separately.
@@ -49,7 +59,10 @@ export function Chat() {
       .filter((entry) => entry.role === 'user' || entry.role === 'assistant')
       .map((entry) => ({ role: entry.role, text: entry.text }));
 
-    setMessages((current) => [...current, { id: nextId(), role: 'user', text }]);
+    // Se guarda el id para poder sacar la burbuja si el backend rechaza por
+    // tope de uso: en ese caso el mensaje nunca llegó a enviarse.
+    const userMessageId = nextId();
+    setMessages((current) => [...current, { id: userMessageId, role: 'user', text }]);
     setInput('');
     setIsReplying(true);
     scrollToEnd();
@@ -67,6 +80,16 @@ export function Chat() {
         },
       ]);
     } catch (err) {
+      // Un 429 no es un error de la conversación: es "esperá". Se arranca la
+      // cuenta regresiva y el mensaje ya dice cuánto, así que no se repite.
+      if (err instanceof ApiError && err.isRateLimited) {
+        cooldown.start(err.retryAfter ?? 30);
+        // El mensaje no llegó a enviarse: se saca la burbuja y el texto vuelve
+        // al input, para que no haya que reescribirlo ni quede en el historial
+        // un turno que el asistente nunca vio.
+        setMessages((current) => current.filter((entry) => entry.id !== userMessageId));
+        setInput(text);
+      }
       const message = err instanceof Error ? err.message : 'No pudimos conectarnos. Probá de nuevo en un rato.';
       setMessages((current) => [...current, { id: nextId(), role: 'assistant', text: message }]);
     } finally {
@@ -122,7 +145,7 @@ export function Chat() {
     }
   };
 
-  const sendDisabled = input.trim().length === 0 || isReplying;
+  const sendDisabled = input.trim().length === 0 || isReplying || cooldown.active;
 
   return (
     <Screen>
@@ -146,6 +169,15 @@ export function Chat() {
           ListFooterComponent={isReplying ? <TypingIndicator /> : null}
           onContentSizeChange={scrollToEnd}
         />
+
+        {cooldown.active ? (
+          <View style={styles.cooldownRow}>
+            <Ionicons name="hourglass-outline" size={14} color={colors.inkMuted} />
+            <Text variant="caption" color={colors.inkMuted}>
+              Podés escribir de nuevo en {cooldown.secondsLeft}s
+            </Text>
+          </View>
+        ) : null}
 
         <View style={styles.inputRow}>
           <Pressable
@@ -184,6 +216,13 @@ export function Chat() {
 }
 
 const styles = StyleSheet.create({
+  cooldownRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.xs,
+    paddingBottom: spacing.xs,
+  },
   flex: { flex: 1 },
   listContent: { padding: spacing.xl, paddingBottom: spacing.lg },
   inputRow: {

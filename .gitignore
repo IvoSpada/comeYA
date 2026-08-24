@@ -42,3 +42,6 @@ example
 # generated native folders
 /ios
 /android
+
+# Artefactos generados por comeBACK/scripts/seed-catalog.mjs (27 MB de NDJSON)
+seeding/out/

@@ -20,6 +20,7 @@ export const MOCK_RECIPES: Recipe[] = [
     tags: ['carne', 'horno', 'clásico'],
     macros: { calories: 2180, protein: 96, carbs: 210, fat: 88 },
     source: 'catalog',
+    country: 'ARG',
     ingredients: [
       { name: 'Nalga o peceto fileteado', quantity: 4, unit: 'unidad' },
       { name: 'Pan rallado', quantity: 200, unit: 'g' },
@@ -46,6 +47,7 @@ export const MOCK_RECIPES: Recipe[] = [
     tags: ['verduras', 'horno', 'vegetariano'],
     macros: { calories: 1450, protein: 42, carbs: 120, fat: 84 },
     source: 'catalog',
+    country: 'ARG',
     ingredients: [
       { name: 'Tapas de tarta', quantity: 2, unit: 'unidad' },
       { name: 'Acelga', quantity: 1, unit: 'atado' },
@@ -71,6 +73,7 @@ export const MOCK_RECIPES: Recipe[] = [
     tags: ['pastas', 'rápido', 'clásico'],
     macros: { calories: 1680, protein: 46, carbs: 260, fat: 42 },
     source: 'catalog',
+    country: 'ARG',
     ingredients: [
       { name: 'Fideos secos', quantity: 500, unit: 'g' },
       { name: 'Salsa de tomate', quantity: 700, unit: 'ml' },
@@ -94,6 +97,7 @@ export const MOCK_RECIPES: Recipe[] = [
     tags: ['carne', 'horno', 'fiesta'],
     macros: { calories: 2450, protein: 88, carbs: 240, fat: 110 },
     source: 'catalog',
+    country: 'ARG',
     ingredients: [
       { name: 'Tapas para empanadas', quantity: 24, unit: 'unidad' },
       { name: 'Carne picada', quantity: 700, unit: 'g' },
@@ -120,6 +124,7 @@ export const MOCK_RECIPES: Recipe[] = [
     tags: ['pollo', 'horno', 'domingo'],
     macros: { calories: 2050, protein: 140, carbs: 130, fat: 96 },
     source: 'catalog',
+    country: 'ESP',
     ingredients: [
       { name: 'Presas de pollo', quantity: 8, unit: 'unidad' },
       { name: 'Papa', quantity: 900, unit: 'g' },
@@ -143,6 +148,7 @@ export const MOCK_RECIPES: Recipe[] = [
     tags: ['pollo', 'ensalada', 'rápido', 'saludable'],
     macros: { calories: 780, protein: 62, carbs: 28, fat: 46 },
     source: 'catalog',
+    country: 'MEX',
     ingredients: [
       { name: 'Pechuga de pollo', quantity: 2, unit: 'unidad' },
       { name: 'Lechuga romana', quantity: 1, unit: 'unidad' },
@@ -166,6 +172,7 @@ export const MOCK_RECIPES: Recipe[] = [
     tags: ['legumbres', 'invierno', 'abundante'],
     macros: { calories: 1920, protein: 84, carbs: 220, fat: 58 },
     source: 'catalog',
+    country: 'ARG',
     ingredients: [
       { name: 'Lentejas secas', quantity: 400, unit: 'g' },
       { name: 'Panceta', quantity: 150, unit: 'g' },
@@ -190,6 +197,7 @@ export const MOCK_RECIPES: Recipe[] = [
     tags: ['huevo', 'rápido', 'vegetariano'],
     // Sin macros: aún no calculados por el backend para esta receta del catálogo.
     source: 'catalog',
+    country: 'ESP',
     ingredients: [
       { name: 'Papa', quantity: 500, unit: 'g' },
       { name: 'Huevo', quantity: 6, unit: 'unidad' },
@@ -212,6 +220,7 @@ export const MOCK_RECIPES: Recipe[] = [
     tags: ['pastas', 'casero', 'domingo'],
     macros: { calories: 1780, protein: 44, carbs: 320, fat: 32 },
     source: 'catalog',
+    country: 'ITA',
     ingredients: [
       { name: 'Papa', quantity: 1, unit: 'kg' },
       { name: 'Harina', quantity: 300, unit: 'g' },
@@ -237,6 +246,7 @@ export const MOCK_RECIPES: Recipe[] = [
     tags: ['pescado', 'saludable', 'rápido'],
     macros: { calories: 980, protein: 78, carbs: 18, fat: 62 },
     source: 'catalog',
+    country: null,
     ingredients: [
       { name: 'Filet de salmón', quantity: 4, unit: 'unidad' },
       { name: 'Espárragos', quantity: 1, unit: 'atado' },

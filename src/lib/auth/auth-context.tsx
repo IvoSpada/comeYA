@@ -1,8 +1,14 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { router } from 'expo-router';
 import type { User } from '../recipes/types';
 import { authenticateWithGoogle, fetchCurrentUser } from '../api/auth';
+import { ApiError } from '../api/client';
 import { clearSession, getSession, setSession, updateStoredUser } from '../storage/secure-session';
 import { resetFavorites } from '../favorites/favorites-store';
+import { resetCountryFilter } from '../filters/country-filter-store';
+import { resetRecipeCache } from '../recipes/recipe-cache';
+import { resetOwnRecipeCount } from '@/hooks/use-catalog';
+import { resetSeenRecommendations } from '../recipes/seen-recommendations';
 import { signOutOfGoogle } from './google-signin';
 
 type AuthStatus = 'loading' | 'signed-out' | 'signed-in';
@@ -37,15 +43,31 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser(session.user);
       setStatus('signed-in');
 
-      // Best-effort revalidation via GET /auth/me. Never blocks boot and
-      // never signs the user out just because the backend is unreachable —
-      // the cached user is trusted for the session either way.
+      // Revalidación best-effort vía GET /auth/me. No bloquea el arranque.
       try {
         const freshUser = await fetchCurrentUser(session.token);
         setUser(freshUser);
         await setSession(session.token, freshUser);
-      } catch {
-        // backend unreachable or /auth/me failed — keep the cached user
+      } catch (err) {
+        // Un 401 no es lo mismo que "no hay red": el backend contestó y dijo
+        // que el token no sirve (expiró, o se rotó JWT_SECRET). Guardarlo no
+        // arregla nada — la app queda con un token muerto, todo responde 401 y
+        // la única salida es tocar "Cerrar sesión" a mano. Se limpia la sesión
+        // y el gate manda al login.
+        if (err instanceof ApiError && err.status === 401) {
+          await clearSession();
+          resetFavorites();
+          resetCountryFilter();
+          resetRecipeCache();
+          resetOwnRecipeCount();
+          resetSeenRecommendations();
+          setToken(null);
+          setUser(null);
+          setStatus('signed-out');
+          return;
+        }
+        // Cualquier otra cosa (backend caído, sin red) conserva el usuario
+        // cacheado: no tiene sentido desloguear a alguien porque se cortó el wifi.
       }
     })();
   }, []);
@@ -67,12 +89,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = useCallback(async () => {
     await Promise.all([clearSession(), signOutOfGoogle()]);
-    // Favourites are cached per session — drop them so the next account that
-    // signs in on this device never inherits the previous user's.
+    // Everything cached per session gets dropped, so the next account that
+    // signs in on this device never inherits the previous user's data. The
+    // recipe cache matters most: it holds their imported recipes, and
+    // `resolveRecipeById` serves straight from it without asking the backend.
     resetFavorites();
+    resetCountryFilter();
+    resetRecipeCache();
+    resetOwnRecipeCount();
+    resetSeenRecommendations();
     setToken(null);
     setUser(null);
     setStatus('signed-out');
+
+    // Volver a la raíz. El gate de `/` es el que decide a dónde va cada estado
+    // (ver src/app/index.tsx) y con la sesión ya limpia manda al login. Sin
+    // esto, cerrar sesión dejaba al usuario parado en la tab de Perfil: el
+    // gate sólo corre cuando la ruta activa es `/`, y nadie navegaba ahí.
+    // `replace` y no `push`: las tabs de la sesión anterior no son un "atrás".
+    router.replace('/');
   }, []);
 
   const updatePlan = useCallback(async (plan: User['plan']) => {

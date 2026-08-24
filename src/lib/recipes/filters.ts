@@ -10,6 +10,8 @@ export interface CatalogFilters {
   ingredients?: string[];
   /** 'comida' (savory) or 'postre' (dessert) — see isDessertRecipe below */
   course?: MealCourse | null;
+  /** ISO_A3 origin codes; empty means every origin (see matchesCountry) */
+  countries?: string[];
 }
 
 export function matchesComplexity(recipe: Recipe, complexity: RecipeComplexity | null | undefined): boolean {
@@ -57,12 +59,29 @@ export function matchesCourse(recipe: Recipe, course: MealCourse | null | undefi
   return isDessertRecipe(recipe) === (course === 'postre');
 }
 
+/**
+ * OR between the selected origins: picking Argentina + México means recipes
+ * from either. Recipes with no country (the dataset didn't label ~20% of the
+ * catalog) match only when nothing is selected — an unlabelled recipe can't
+ * honestly be claimed as Argentine.
+ */
+export function matchesCountry(recipe: Recipe, countries: string[] | undefined): boolean {
+  if (!countries || countries.length === 0) return true;
+  return recipe.country !== null && countries.includes(recipe.country);
+}
+
+/**
+ * Client-side filtering. The catalog itself is filtered by Postgres now (it's
+ * ~12.500 recipes), so this runs only over lists the app already holds in
+ * memory: the favourites, and the mock catalog used in tests.
+ */
 export function filterCatalog(pool: Recipe[], filters: CatalogFilters): Recipe[] {
   return pool.filter(
     (recipe) =>
       matchesComplexity(recipe, filters.complexity) &&
       matchesTimeBand(recipe, filters.time) &&
       matchesIngredients(recipe, filters.ingredients) &&
-      matchesCourse(recipe, filters.course)
+      matchesCourse(recipe, filters.course) &&
+      matchesCountry(recipe, filters.countries)
   );
 }

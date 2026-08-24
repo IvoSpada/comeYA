@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { router } from 'expo-router';
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { resolveRecipeById } from '@/lib/recipes/resolve';
+import { getCachedSummary } from '@/lib/recipes/recipe-cache';
 import { fetchEatenToday, recordMealEaten } from '@/lib/api/meals';
 import { useFavorites } from '@/lib/favorites/favorites-store';
 import { useToast } from '@/lib/ui/toast-context';
@@ -19,6 +20,7 @@ import { IngredientsSection } from './ingredients-section';
 import { StepsSection } from './steps-section';
 import { CookedActionBar } from './cooked-action-bar';
 import { RecipeNotFound } from './not-found';
+import { BodySkeleton } from './body-skeleton';
 
 /** Clears the fixed CookedActionBar so the toast doesn't sit on top of it. */
 const TOAST_OFFSET_ABOVE_CTA = 84;
@@ -32,6 +34,19 @@ export function RecipeDetail({ id }: { id?: string }) {
   const [resolveError, setResolveError] = useState<string | null>(null);
   const [recipe, setRecipe] = useState<Recipe | undefined>(undefined);
   const [resolveToken, setResolveToken] = useState(0);
+
+  /**
+   * Lo que la lista ya sabía de esta receta: foto, título, complejidad y
+   * tiempo. Permite pintar la cabecera en el mismo frame en que se abre la
+   * pantalla, mientras el cuerpo (pasos e ingredientes, ~3 KB) llega por red.
+   *
+   * Vacío en un deep link o después de recargar la app: ahí se cae al spinner
+   * de siempre.
+   */
+  const cachedSummary = useMemo(() => (id ? getCachedSummary(id) : undefined), [id]);
+
+  /** Lo que se dibuja arriba: el cuerpo completo si ya llegó, si no el summary. */
+  const shown = recipe ?? cachedSummary;
 
   const [marking, setMarking] = useState(false);
   const [timesToday, setTimesToday] = useState(0);
@@ -114,7 +129,10 @@ export function RecipeDetail({ id }: { id?: string }) {
     }
   }, [recipe, toggle, showToast]);
 
-  if (resolving) {
+  // Los tres estados de abajo sólo tapan la pantalla cuando NO hay nada que
+  // mostrar. Si la lista dejó un summary en caché, se entra derecho a la
+  // receta y el cuerpo se completa solo.
+  if (resolving && !shown) {
     return (
       <View style={styles.centerState}>
         <ActivityIndicator size="large" color={colors.primary} />
@@ -123,7 +141,7 @@ export function RecipeDetail({ id }: { id?: string }) {
     );
   }
 
-  if (resolveError) {
+  if (resolveError && !shown) {
     return (
       <View style={[styles.centerState, styles.centerStatePadded]}>
         <EmptyState icon="cloud-offline-outline" title="No pudimos cargar la receta" description={resolveError}>
@@ -134,41 +152,56 @@ export function RecipeDetail({ id }: { id?: string }) {
     );
   }
 
-  if (!recipe) {
+  if (!shown) {
     return <RecipeNotFound />;
   }
+
+  // Las acciones necesitan la receta completa (favoritos guarda el objeto
+  // entero, y marcar cocinado usa el título real), así que quedan
+  // deshabilitadas el instante que tarda el cuerpo en llegar.
+  const bodyReady = Boolean(recipe);
 
   return (
     <View style={styles.root}>
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        <Hero recipe={recipe} />
+        <Hero recipe={shown} />
         <View style={styles.body}>
-          <OverviewBadges recipe={recipe} />
-          {recipe.macros ? <NutritionGrid macros={recipe.macros} /> : null}
-          <IngredientsSection ingredients={recipe.ingredients} />
-          <StepsSection steps={recipe.steps} />
+          <OverviewBadges recipe={shown} />
+          {recipe ? (
+            <>
+              {recipe.macros ? <NutritionGrid macros={recipe.macros} /> : null}
+              <IngredientsSection ingredients={recipe.ingredients} />
+              <StepsSection steps={recipe.steps} />
+            </>
+          ) : resolveError ? (
+            <EmptyState icon="cloud-offline-outline" title="No pudimos cargar los pasos" description={resolveError}>
+              <Button label="Reintentar" onPress={handleRetryResolve} />
+            </EmptyState>
+          ) : (
+            <BodySkeleton />
+          )}
         </View>
       </ScrollView>
 
       <BackButton insets={insets} />
       <Pressable
         onPress={handleToggleFavorite}
-        disabled={isPending(recipe.id)}
+        disabled={!bodyReady || isPending(shown.id)}
         accessibilityRole="button"
-        accessibilityLabel={isFavorite(recipe.id) ? 'Quitar de favoritas' : 'Guardar en favoritas'}
-        accessibilityState={{ selected: isFavorite(recipe.id), disabled: isPending(recipe.id) }}
+        accessibilityLabel={isFavorite(shown.id) ? 'Quitar de favoritas' : 'Guardar en favoritas'}
+        accessibilityState={{ selected: isFavorite(shown.id), disabled: !bodyReady || isPending(shown.id) }}
         style={[styles.favoriteButton, { top: insets.top + spacing.md }]}
       >
         <Ionicons
-          name={isFavorite(recipe.id) ? 'heart' : 'heart-outline'}
+          name={isFavorite(shown.id) ? 'heart' : 'heart-outline'}
           size={22}
-          color={isFavorite(recipe.id) ? colors.primary : colors.white}
+          color={isFavorite(shown.id) ? colors.primary : colors.white}
         />
       </Pressable>
 
       <CookedActionBar
         onPress={handleMarkCooked}
-        loading={marking}
+        loading={marking || !bodyReady}
         eatenToday={timesToday > 0}
         timesToday={timesToday}
       />

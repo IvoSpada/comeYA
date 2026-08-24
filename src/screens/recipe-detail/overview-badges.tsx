@@ -1,12 +1,19 @@
 import { StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import type { Recipe } from '@/lib/recipes/types';
+import type { Recipe, RecipeSummary } from '@/lib/recipes/types';
 import { colors } from '@/lib/theme/colors';
 import { radii, spacing } from '@/lib/theme/tokens';
 import { Text } from '@/components/ui/text';
 import { ComplexityBadge, TimeBadge, ToolBadge, CalorieBadge } from '@/components/recipe/recipe-badges';
 
-export function OverviewBadges({ recipe }: { recipe: Recipe }) {
+/**
+ * `tools` y `macros` sólo vienen con el cuerpo completo: mientras llega, esto
+ * dibuja el título y los badges que la lista ya tenía, y los otros dos badges
+ * aparecen después en vez de retener toda la cabecera.
+ */
+type OverviewRecipe = RecipeSummary & Partial<Pick<Recipe, 'tools' | 'macros'>>;
+
+export function OverviewBadges({ recipe }: { recipe: OverviewRecipe }) {
   return (
     <View style={styles.root}>
       <Text variant="title">{recipe.title}</Text>
@@ -22,7 +29,7 @@ export function OverviewBadges({ recipe }: { recipe: Recipe }) {
         <ComplexityBadge complexity={recipe.complexity} />
         <TimeBadge minutes={recipe.timeMinutes} />
         {recipe.macros ? <CalorieBadge calories={recipe.macros.calories} /> : null}
-        {recipe.tools.map((tool) => (
+        {(recipe.tools ?? []).map((tool) => (
           <ToolBadge key={tool} tool={tool} />
         ))}
       </View>

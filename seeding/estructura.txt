@@ -1,0 +1,17 @@
+Estructura
+Este dataset 'RecetasDeLaAbuel@' tiene formato tabular (20k x 14). Cada fila de datos tiene los siguientes atributos:
+
+Id: Identificador numérico.
+Nombre: Nombre de la receta.
+URL: Origen web.
+Ingredientes: Alimentos usados.
+Pasos: Pasos de preparación.
+País: Código ISO_A3/país originario de la receta.
+Duracion (HH:MM): Tiempo estimado de preparación.
+Categoria: Tipo de receta (ej. vegetarianos, pastas, salsas, postres, cerdo, pollo etc).
+Contexto: Entorno de uso/consumo o contexto de la receta.
+Valoracion y Votos: Valoración 1-5 y número de votos.
+Comensales: Número de raciones.
+Tiempo: Tiempo del plato (ej: Desayuno, entrante, principal, acompañamiento, etc.)
+Dificultad: Grado de dificultad (alto/medio/bajo)
+Valor nutricional: Características básicas: 1) Nivel calorías/sodio (alto/medio/bajo), 2) Ausencia de grasas/grasas trans/colesterol/azúcar y 3) Nivel de fibra.

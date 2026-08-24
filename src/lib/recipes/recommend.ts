@@ -2,53 +2,28 @@ import type { Recipe, RecipeComplexity } from './types';
 
 const COMPLEXITY_ORDER: RecipeComplexity[] = ['simple', 'medio', 'complejo'];
 
-function pickRandom<T>(items: T[]): T | undefined {
-  if (items.length === 0) return undefined;
-  return items[Math.floor(Math.random() * items.length)];
-}
-
-function shareTag(a: Recipe, b: Recipe): boolean {
-  return a.tags.some((tag) => b.tags.includes(tag));
-}
-
-function otherThan(pool: Recipe[], current: Recipe): Recipe[] {
-  return pool.filter((recipe) => recipe.id !== current.id);
-}
-
 /**
- * "Algo parecido" (wantOverlap=true) / "Algo diferente" (wantOverlap=false).
- * Never no-ops and never re-shows the current recipe if any alternative exists.
- * `pool` is always the real fetched catalog — no local-mock fallback here,
- * so a caller can't silently end up recommending fake data.
+ * Un escalón de complejidad: "más simple" (down) o "más elaborado" (up).
+ * Satura en los extremos de la escala en vez de dar la vuelta, así "más
+ * simple" sobre una receta simple sigue trayendo recetas simples.
+ *
+ * La elección de la receta en sí ya no vive acá: la hace Postgres
+ * (`GET /recipes/recommend`, `ORDER BY random()`), porque con ~12.500 recetas
+ * el front dejó de tener el catálogo entero en memoria para sortear. Lo que
+ * queda es el criterio, que es lo que el backend necesita recibir.
  */
-export function pickByTagOverlap(current: Recipe, wantOverlap: boolean, pool: Recipe[]): Recipe {
-  const candidates = otherThan(pool, current).filter((recipe) => shareTag(recipe, current) === wantOverlap);
-  return pickRandom(candidates) ?? pickRandom(otherThan(pool, current)) ?? current;
-}
-
-/**
- * "Más simple" (direction='down') / "Más elaborado" (direction='up').
- * Saturates at the ends of the complexity scale instead of wrapping.
- */
-export function pickByComplexityStep(current: Recipe, direction: 'down' | 'up', pool: Recipe[]): Recipe {
-  const currentRank = COMPLEXITY_ORDER.indexOf(current.complexity);
+export function stepComplexity(current: RecipeComplexity, direction: 'down' | 'up'): RecipeComplexity {
+  const currentRank = COMPLEXITY_ORDER.indexOf(current);
   const delta = direction === 'down' ? -1 : 1;
   const targetRank = Math.min(Math.max(currentRank + delta, 0), COMPLEXITY_ORDER.length - 1);
-  const targetComplexity = COMPLEXITY_ORDER[targetRank];
-  const candidates = otherThan(pool, current).filter((recipe) => recipe.complexity === targetComplexity);
-  return pickRandom(candidates) ?? pickRandom(otherThan(pool, current)) ?? current;
+  return COMPLEXITY_ORDER[targetRank];
 }
 
 /**
- * Picks at random from an ALREADY-FILTERED pool. There is deliberately no
- * fallback to the unfiltered catalog: the filters have to actually bite, so
- * when a combination matches nothing the caller disables the CTA and says why
- * instead of silently recommending something that ignores the filters.
+ * Los tags con los que se le pide al backend "algo parecido" (que comparta
+ * alguno) o "algo diferente" (que no comparta ninguno). Se recortan porque una
+ * receta del catálogo puede traer muchos y el backend acota la lista igual.
  */
-export function pickRecommendation(pool: Recipe[]): Recipe {
-  const choice = pickRandom(pool);
-  if (!choice) {
-    throw new Error('No hay recetas disponibles para recomendar.');
-  }
-  return choice;
+export function refineTags(recipe: Recipe): string[] {
+  return recipe.tags.slice(0, 8);
 }

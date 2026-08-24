@@ -19,11 +19,25 @@ export function resolveApiBaseUrl(): string {
 export class ApiError extends Error {
   /** HTTP status, when the server actually responded (absent on a network-level failure). */
   status?: number;
+  /** Código estable del backend ('rate_limited', 'ai_timeout'…) cuando lo manda. */
+  code?: string;
+  /**
+   * Segundos que hay que esperar antes de reintentar. Solo viene en un 429:
+   * permite decir "esperá 12s" en vez de un "error" pelado.
+   */
+  retryAfter?: number;
 
-  constructor(message: string, status?: number) {
+  constructor(message: string, status?: number, options: { code?: string; retryAfter?: number } = {}) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
+    this.code = options.code;
+    this.retryAfter = options.retryAfter;
+  }
+
+  /** True cuando el backend pidió frenar (tope de uso alcanzado). */
+  get isRateLimited(): boolean {
+    return this.status === 429 || this.code === 'rate_limited';
   }
 }
 
@@ -58,9 +72,15 @@ export async function fetchJSON<T>(path: string, options: FetchJSONOptions = {})
     // some error responses may not carry a JSON body — data stays null
   }
 
-  const body = data as { ok?: boolean; error?: string } | null;
+  const body = data as { ok?: boolean; error?: string; code?: string; retryAfter?: number } | null;
   if (!response.ok || body?.ok === false) {
-    throw new ApiError(body?.error ?? 'Ocurrió un error inesperado. Intentá de nuevo.', response.status);
+    // `Retry-After` es el header estándar; el body lo repite para los clientes
+    // que no pueden leer headers. Gana el que exista.
+    const headerRetry = Number(response.headers.get('Retry-After'));
+    throw new ApiError(body?.error ?? 'Ocurrió un error inesperado. Intentá de nuevo.', response.status, {
+      code: body?.code,
+      retryAfter: body?.retryAfter ?? (Number.isFinite(headerRetry) && headerRetry > 0 ? headerRetry : undefined),
+    });
   }
 
   return data as T;
