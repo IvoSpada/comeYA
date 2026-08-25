@@ -1,19 +1,40 @@
 import { Platform } from 'react-native';
 
 /**
+ * Backend de produccion: el Worker `comeback` en Cloudflare.
+ *
+ * Esta constante vive en el codigo, y no solo en una variable de entorno, a
+ * proposito: `.env` esta gitignoreado, asi que la maquina de EAS que compila
+ * el APK no lo ve. Si el valor viniera unicamente de ahi, un build hecho sin
+ * `env` en eas.json quedaria sin URL y caeria al default local — ver abajo.
+ */
+const PRODUCTION_API_URL = 'https://comeback.ivospada03.workers.dev';
+
+/**
  * The ONLY place the backend base URL is resolved. Consolidates what used
  * to be three divergent env-var/host schemes into one: an explicit
- * EXPO_PUBLIC_API_URL always wins, otherwise fall back to a platform-aware
- * local default (Android emulators can't reach the host machine via
- * `localhost`, they need `10.0.2.2`).
+ * EXPO_PUBLIC_API_URL always wins (asi se apunta un build a un backend de
+ * prueba sin tocar codigo), y si no hay, el default depende de si es un build
+ * de desarrollo o uno de release.
  */
 export function resolveApiBaseUrl(): string {
   const fromEnv = process.env.EXPO_PUBLIC_API_URL;
   if (fromEnv && fromEnv.trim().length > 0) {
     return fromEnv.trim().replace(/\/+$/, '');
   }
-  const host = Platform.OS === 'android' ? '10.0.2.2' : 'localhost';
-  return `http://${host}:8787`;
+
+  if (__DEV__) {
+    // Worker local (`npm run dev` en comeBACK). El emulador de Android no
+    // llega al host por `localhost`, necesita `10.0.2.2`.
+    const host = Platform.OS === 'android' ? '10.0.2.2' : 'localhost';
+    return `http://${host}:8787`;
+  }
+
+  // En release NUNCA se cae a localhost. Un APK apuntando a 10.0.2.2 compila
+  // bien, abre bien, y recien falla en la primera pantalla que pide datos —
+  // con un "revisá tu conexión" que le hace creer al tester que el problema es
+  // su wifi. Es el modo de fallar mas caro posible, asi que no existe.
+  return PRODUCTION_API_URL;
 }
 
 export class ApiError extends Error {

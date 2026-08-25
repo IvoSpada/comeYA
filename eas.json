@@ -4,6 +4,11 @@
     "appVersionSource": "remote"
   },
   "build": {
+    // El bloque "env" de cada perfil es la unica fuente de las variables
+    // EXPO_PUBLIC_* cuando compila EAS: `.env` esta gitignoreado y la maquina
+    // de build NO lo ve. Sin esto, el bundle sale sin client id de Google y el
+    // login muere con DEVELOPER_ERROR recien en el celular del tester.
+    // Ninguno de estos dos valores es secreto: los dos viajan dentro del APK.
     "development": {
       "developmentClient": true,
       "distribution": "internal",
@@ -11,14 +16,26 @@
         "buildType": "apk"
       }
     },
+    // Perfil de BETATESTING: saca un .apk que se instala a mano.
     "preview": {
       "distribution": "internal",
       "android": {
         "buildType": "apk"
+      },
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://comeback.ivospada03.workers.dev",
+        "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "199156472753-fla8k7fsi0ahi7ao3v2m74l9i0brtuc7.apps.googleusercontent.com"
       }
     },
+    // Perfil para el dia que subas a Google Play: genera un .aab, que es lo
+    // que pide la Play Console. Para instalar a mano no sirve — para eso esta
+    // "preview".
     "production": {
-      "autoIncrement": true
+      "autoIncrement": true,
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://comeback.ivospada03.workers.dev",
+        "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "199156472753-fla8k7fsi0ahi7ao3v2m74l9i0brtuc7.apps.googleusercontent.com"
+      }
     }
   },
   "submit": {
