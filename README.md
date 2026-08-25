@@ -18,7 +18,7 @@ session and cook history.
 ```bash
 npm install
 cp .env.example .env   # fill in the two vars below
-npm start
+npm start 
 ```
 
 - `EXPO_PUBLIC_API_URL` — base URL of the comeBACK backend. Unset falls back to
