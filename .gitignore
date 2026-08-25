@@ -45,3 +45,9 @@ example
 
 # Artefactos generados por comeBACK/scripts/seed-catalog.mjs (27 MB de NDJSON)
 seeding/out/
+
+# wrangler files
+.wrangler
+.dev.vars*
+!.dev.vars.example
+!.env.example

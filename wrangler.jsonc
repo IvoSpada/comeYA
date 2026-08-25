@@ -1,0 +1,23 @@
+{
+    "$schema": "node_modules/wrangler/config-schema.json",
+    // Worker que sirve el build web de Expo. La API es OTRO worker
+    // ("comeback", en el repo comeBACK) — este solo publica archivos estaticos.
+    "name": "comeya",
+    // El login de Cloudflare tiene dos cuentas asociadas; sin esto `deploy` no
+    // adivina cual usar. Es la misma cuenta donde vive la API. No es secreto.
+    "account_id": "d8af1b862bdd7b087454faa0f08b5df5",
+    "compatibility_date": "2026-08-20",
+    "observability": {
+        "enabled": true
+    },
+    "assets": {
+        // Lo que genera `npx expo export -p web`.
+        "directory": "dist",
+        // La app tiene una ruta dinamica (/recipe/:id) que no existe como
+        // archivo en dist: el export solo pre-renderiza las rutas estaticas.
+        // Sin esto, entrar directo a una receta o recargar esa pagina daria
+        // 404. Con el fallback de SPA, Cloudflare devuelve index.html y el
+        // router de Expo resuelve la ruta del lado del cliente.
+        "not_found_handling": "single-page-application"
+    }
+}
