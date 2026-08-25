@@ -3,9 +3,12 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { useAuth } from '@/lib/auth/auth-context';
 import { colors } from '@/lib/theme/colors';
 
-/** Auth gate: no token + not in (auth) → /(auth); has token + in (auth) → /(tabs). */
+/**
+ * Auth gate: sin token → /(auth); con token → /(tabs), salvo que la persona se
+ * haya registrado recién y le falte el tutorial, que va primero.
+ */
 export default function AuthGate() {
-  const { status } = useAuth();
+  const { status, onboardingPending } = useAuth();
 
   if (status === 'loading') {
     return (
@@ -15,7 +18,8 @@ export default function AuthGate() {
     );
   }
 
-  return <Redirect href={status === 'signed-in' ? '/(tabs)' : '/(auth)'} />;
+  if (status !== 'signed-in') return <Redirect href="/(auth)" />;
+  return <Redirect href={onboardingPending ? '/onboarding' : '/(tabs)'} />;
 }
 
 const styles = StyleSheet.create({

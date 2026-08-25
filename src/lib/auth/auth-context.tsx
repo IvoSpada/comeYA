@@ -9,6 +9,7 @@ import { resetCountryFilter } from '../filters/country-filter-store';
 import { resetRecipeCache } from '../recipes/recipe-cache';
 import { resetOwnRecipeCount } from '@/hooks/use-catalog';
 import { resetSeenRecommendations } from '../recipes/seen-recommendations';
+import { completeOnboarding, isOnboardingPending, markOnboardingPending } from '../onboarding/onboarding-store';
 import { signOutOfGoogle } from './google-signin';
 
 type AuthStatus = 'loading' | 'signed-out' | 'signed-in';
@@ -19,7 +20,20 @@ interface AuthContextValue {
   token: string | null;
   /** Set when the most recent signInWithIdToken attempt failed; screens can show it inline. */
   error: string | null;
-  signInWithIdToken: (idToken: string) => Promise<void>;
+  /**
+   * La persona se registró recién y todavía no terminó el tutorial. Vive acá y
+   * no en la pantalla para que el gate de `/` (src/app/index.tsx) pueda decidir
+   * sin esperar una lectura async del storage y sin parpadear un frame de tabs.
+   */
+  onboardingPending: boolean;
+  /**
+   * Devuelve si a esta cuenta le toca el tutorial. Se devuelve en vez de
+   * leerse del contexto porque quien llama acaba de hacer await y su closure
+   * todavía ve el `onboardingPending` viejo.
+   */
+  signInWithIdToken: (idToken: string) => Promise<{ onboardingPending: boolean }>;
+  /** Cierra el tutorial (lo terminó o lo salteó) y lo persiste para esa cuenta. */
+  finishOnboarding: () => Promise<void>;
   logout: () => Promise<void>;
   updatePlan: (plan: User['plan']) => Promise<void>;
 }
@@ -31,6 +45,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [token, setToken] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [onboardingPending, setOnboardingPending] = useState(false);
 
   useEffect(() => {
     (async () => {
@@ -39,6 +54,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setStatus('signed-out');
         return;
       }
+      // Antes de pasar a 'signed-in': si está pendiente y el status cambia
+      // primero, el gate alcanza a mandar a las tabs y el tutorial se pierde.
+      setOnboardingPending(await isOnboardingPending(session.user.id));
       setToken(session.token);
       setUser(session.user);
       setStatus('signed-in');
@@ -75,17 +93,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signInWithIdToken = useCallback(async (idToken: string) => {
     setError(null);
     try {
-      const { token: appToken, user: appUser } = await authenticateWithGoogle(idToken);
+      const { token: appToken, user: appUser, isNewUser } = await authenticateWithGoogle(idToken);
       await setSession(appToken, appUser);
+      // Se persiste además de guardarse en memoria: si la app se cierra en la
+      // mitad del tutorial, al volver sigue pendiente (ver onboarding-store).
+      if (isNewUser) await markOnboardingPending(appUser.id);
+      setOnboardingPending(isNewUser);
       setToken(appToken);
       setUser(appUser);
       setStatus('signed-in');
+      return { onboardingPending: isNewUser };
     } catch (err) {
       const message = err instanceof Error ? err.message : 'No pudimos iniciar sesión.';
       setError(message);
       throw err;
     }
   }, []);
+
+  const finishOnboarding = useCallback(async () => {
+    setOnboardingPending(false);
+    if (user) await completeOnboarding(user.id);
+  }, [user]);
 
   const logout = useCallback(async () => {
     await Promise.all([clearSession(), signOutOfGoogle()]);
@@ -100,6 +128,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     resetSeenRecommendations();
     setToken(null);
     setUser(null);
+    setOnboardingPending(false);
     setStatus('signed-out');
 
     // Volver a la raíz. El gate de `/` es el que decide a dónde va cada estado
@@ -116,8 +145,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo<AuthContextValue>(
-    () => ({ status, user, token, error, signInWithIdToken, logout, updatePlan }),
-    [status, user, token, error, signInWithIdToken, logout, updatePlan]
+    () => ({ status, user, token, error, onboardingPending, signInWithIdToken, finishOnboarding, logout, updatePlan }),
+    [status, user, token, error, onboardingPending, signInWithIdToken, finishOnboarding, logout, updatePlan]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

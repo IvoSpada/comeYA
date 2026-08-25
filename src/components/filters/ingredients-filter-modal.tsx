@@ -15,7 +15,7 @@ interface IngredientsFilterModalProps {
   onClose: () => void;
 }
 
-/** Home-only bottom sheet: multi-select checklist over the 12 fixed common ingredients. */
+/** Home-only bottom sheet: multi-select checklist over the fixed common ingredients. */
 export function IngredientsFilterModal({ visible, selected, onToggle, onClose }: IngredientsFilterModalProps) {
   const insets = useSafeAreaInsets();
 
