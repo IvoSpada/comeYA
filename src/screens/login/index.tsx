@@ -12,8 +12,12 @@ export function Login() {
   const { signInWithIdToken } = useAuth();
 
   const handleIdToken = async (idToken: string) => {
-    await signInWithIdToken(idToken);
-    router.replace('/(tabs)');
+    const { onboardingPending } = await signInWithIdToken(idToken);
+    // Destino explícito, no `/`: con los grupos de expo-router hay tres rutas
+    // que resuelven a `/` (esta misma, la raíz y las tabs), así que mandar a
+    // `/` desde acá deja a la persona parada en el login. El gate de `/` sigue
+    // existiendo para el arranque en frío (ver src/app/index.tsx).
+    router.replace(onboardingPending ? '/onboarding' : '/(tabs)');
   };
 
   return (

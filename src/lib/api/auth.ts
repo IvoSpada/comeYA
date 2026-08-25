@@ -6,15 +6,21 @@ interface GoogleAuthResponse {
   ok: true;
   token: string;
   user: Record<string, unknown>;
+  /** true solo cuando el backend creó la cuenta en ESTE request (ver handleGoogleAuth). */
+  isNewUser?: boolean;
 }
 
 /** POST /auth/google — establishes the session, no auth header sent. */
-export async function authenticateWithGoogle(idToken: string): Promise<{ token: string; user: User }> {
+export async function authenticateWithGoogle(
+  idToken: string
+): Promise<{ token: string; user: User; isNewUser: boolean }> {
   const data = await fetchJSON<GoogleAuthResponse>('/auth/google', {
     method: 'POST',
     body: JSON.stringify({ idToken }),
   });
-  return { token: data.token, user: normalizeUser(data.user) };
+  // Opcional a propósito: contra un backend viejo (que todavía no manda el
+  // campo) el login sigue funcionando, simplemente sin tutorial.
+  return { token: data.token, user: normalizeUser(data.user), isNewUser: data.isNewUser === true };
 }
 
 interface MeResponse {
