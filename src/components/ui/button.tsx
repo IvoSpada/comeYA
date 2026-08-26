@@ -1,6 +1,8 @@
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { colors } from '@/lib/theme/colors';
+import { makeStyles } from '@/lib/theme/make-styles';
+import type { Palette } from '@/lib/theme/palettes';
+import { useColors } from '@/lib/theme/theme-context';
 import { radii, spacing, minTapSize } from '@/lib/theme/tokens';
 import { Text } from './text';
 
@@ -19,13 +21,20 @@ interface ButtonProps {
   accessibilityHint?: string;
 }
 
-const VARIANT_STYLES: Record<Variant, { bg: string; fg: string; border?: string }> = {
-  primary: { bg: colors.primary, fg: colors.white },
-  secondary: { bg: colors.surfaceMuted, fg: colors.ink },
-  ghost: { bg: 'transparent', fg: colors.primary, border: colors.border },
-  danger: { bg: colors.dangerSoft, fg: colors.danger },
-  success: { bg: colors.accent, fg: colors.white },
-};
+/**
+ * El mapa de variantes depende de la paleta activa, asi que es una funcion y no
+ * una constante: como constante quedaba congelado con los colores del tema
+ * claro y el boton seguia blanco en modo oscuro.
+ */
+function variantStyles(c: Palette): Record<Variant, { bg: string; fg: string; border?: string }> {
+  return {
+    primary: { bg: c.primary, fg: c.onPrimary },
+    secondary: { bg: c.surfaceMuted, fg: c.ink },
+    ghost: { bg: 'transparent', fg: c.primary, border: c.border },
+    danger: { bg: c.dangerSoft, fg: c.danger },
+    success: { bg: c.accent, fg: c.onPrimary },
+  };
+}
 
 export function Button({
   label,
@@ -38,8 +47,10 @@ export function Button({
   icon,
   accessibilityHint,
 }: ButtonProps) {
+  const colors = useColors();
+  const styles = useStyles();
   const isDisabled = disabled || loading;
-  const palette = VARIANT_STYLES[variant];
+  const palette = variantStyles(colors)[variant];
 
   return (
     <Pressable
@@ -75,7 +86,7 @@ export function Button({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   base: {
     minHeight: minTapSize,
     borderRadius: radii.pill,
@@ -87,4 +98,4 @@ const styles = StyleSheet.create({
   lg: { minHeight: minTapSize + 8, paddingHorizontal: spacing['3xl'] },
   content: { flexDirection: 'row', alignItems: 'center' },
   icon: { marginRight: spacing.sm },
-});
+}));

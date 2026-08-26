@@ -11,7 +11,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { Screen } from '@/components/ui/screen';
 import { Text } from '@/components/ui/text';
 import { Button } from '@/components/ui/button';
-import { colors } from '@/lib/theme/colors';
+import { makeStyles } from '@/lib/theme/make-styles';
+import { useColors } from '@/lib/theme/theme-context';
 import { radii, spacing } from '@/lib/theme/tokens';
 import { SLIDES, type OnboardingSlide } from './slides';
 
@@ -26,6 +27,7 @@ interface OnboardingProps {
  * siempre salteable — nadie debería quedar trabado en un tutorial.
  */
 export function Onboarding({ onFinish }: OnboardingProps) {
+  const styles = useStyles();
   const { width } = useWindowDimensions();
   const listRef = useRef<FlatList<OnboardingSlide>>(null);
   const [index, setIndex] = useState(0);
@@ -92,6 +94,8 @@ export function Onboarding({ onFinish }: OnboardingProps) {
 }
 
 function Slide({ slide, width }: { slide: OnboardingSlide; width: number }) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <View style={[styles.slide, { width }]}>
       <View style={styles.iconBadge}>
@@ -119,14 +123,14 @@ function Slide({ slide, width }: { slide: OnboardingSlide; width: number }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   topBar: { minHeight: 56, alignItems: 'flex-end', justifyContent: 'center', paddingHorizontal: spacing.lg },
   slide: { alignItems: 'center', paddingHorizontal: spacing['3xl'], paddingTop: spacing.lg },
   iconBadge: {
     width: 76,
     height: 76,
     borderRadius: radii.pill,
-    backgroundColor: colors.primarySoft,
+    backgroundColor: c.primarySoft,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: spacing['2xl'],
@@ -141,20 +145,20 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
     borderRadius: radii.md,
     borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
+    borderColor: c.border,
+    backgroundColor: c.surface,
   },
   bulletIcon: {
     width: 32,
     height: 32,
     borderRadius: radii.pill,
-    backgroundColor: colors.accentSoft,
+    backgroundColor: c.accentSoft,
     alignItems: 'center',
     justifyContent: 'center',
   },
   bulletText: { flex: 1 },
   footer: { paddingHorizontal: spacing['3xl'], paddingTop: spacing.lg, paddingBottom: spacing.xl, gap: spacing.lg },
   dots: { flexDirection: 'row', justifyContent: 'center', gap: spacing.sm },
-  dot: { width: 8, height: 8, borderRadius: radii.pill, backgroundColor: colors.border },
-  dotActive: { width: 22, backgroundColor: colors.primary },
-});
+  dot: { width: 8, height: 8, borderRadius: radii.pill, backgroundColor: c.border },
+  dotActive: { width: 22, backgroundColor: c.primary },
+}));

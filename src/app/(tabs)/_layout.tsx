@@ -1,9 +1,10 @@
 import { Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { colors } from '@/lib/theme/colors';
+import { useColors } from '@/lib/theme/theme-context';
 
 /** Fixed tab order: Home → Recetas → Chat → Perfil. */
 export default function TabsLayout() {
+  const colors = useColors();
   return (
     <Tabs
       screenOptions={{

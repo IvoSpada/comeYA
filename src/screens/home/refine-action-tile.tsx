@@ -1,6 +1,7 @@
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { colors } from '@/lib/theme/colors';
+import { makeStyles } from '@/lib/theme/make-styles';
+import { useColors } from '@/lib/theme/theme-context';
 import { radii, spacing, minTapSize } from '@/lib/theme/tokens';
 import { Text } from '@/components/ui/text';
 import { PressScale } from './press-scale';
@@ -13,6 +14,8 @@ interface RefineActionTileProps {
 }
 
 export function RefineActionTile({ icon, label, onPress, disabled }: RefineActionTileProps) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <PressScale onPress={onPress} disabled={disabled} style={styles.wrapper}>
       <View style={[styles.root, disabled && styles.disabled]}>
@@ -25,14 +28,14 @@ export function RefineActionTile({ icon, label, onPress, disabled }: RefineActio
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   wrapper: { flexBasis: '48%' },
   root: {
     minHeight: minTapSize + 12,
     borderRadius: radii.md,
     borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
+    borderColor: c.border,
+    backgroundColor: c.surface,
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: spacing.md,
@@ -40,4 +43,4 @@ const styles = StyleSheet.create({
   },
   disabled: { opacity: 0.5 },
   label: { maxWidth: 130 },
-});
+}));

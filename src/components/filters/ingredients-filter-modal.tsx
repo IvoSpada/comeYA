@@ -1,8 +1,9 @@
-import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Modal, Pressable, ScrollView, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { COMMON_INGREDIENTS } from '@/lib/constants/ingredients-options';
-import { colors } from '@/lib/theme/colors';
+import { makeStyles } from '@/lib/theme/make-styles';
+import { useColors } from '@/lib/theme/theme-context';
 import { radii, spacing, minTapSize } from '@/lib/theme/tokens';
 import { Text } from '@/components/ui/text';
 import { Button } from '@/components/ui/button';
@@ -17,6 +18,8 @@ interface IngredientsFilterModalProps {
 
 /** Home-only bottom sheet: multi-select checklist over the fixed common ingredients. */
 export function IngredientsFilterModal({ visible, selected, onToggle, onClose }: IngredientsFilterModalProps) {
+  const colors = useColors();
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
 
   return (
@@ -47,10 +50,10 @@ export function IngredientsFilterModal({ visible, selected, onToggle, onClose }:
   );
 }
 
-const styles = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: colors.overlay },
+const useStyles = makeStyles((c) => ({
+  backdrop: { flex: 1, backgroundColor: c.overlay },
   sheet: {
-    backgroundColor: colors.surface,
+    backgroundColor: c.surface,
     borderTopLeftRadius: radii.xl,
     borderTopRightRadius: radii.xl,
     maxHeight: '75%',
@@ -66,10 +69,10 @@ const styles = StyleSheet.create({
     height: 22,
     borderRadius: 6,
     borderWidth: 1.5,
-    borderColor: colors.border,
+    borderColor: c.border,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  checkboxChecked: { backgroundColor: colors.primary, borderColor: colors.primary },
+  checkboxChecked: { backgroundColor: c.primary, borderColor: c.primary },
   footer: { paddingTop: spacing.md },
-});
+}));

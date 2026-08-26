@@ -1,15 +1,20 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { router } from 'expo-router';
-import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+import { deleteRecipe } from '@/lib/api/recipes';
+import { invalidateCatalog, resetOwnRecipeCount } from '@/hooks/use-catalog';
+import { forgetRecipe } from '@/lib/recipes/recipe-cache';
+import { reloadFavorites } from '@/lib/favorites/favorites-store';
 import { resolveRecipeById } from '@/lib/recipes/resolve';
 import { getCachedSummary } from '@/lib/recipes/recipe-cache';
 import { fetchEatenToday, recordMealEaten } from '@/lib/api/meals';
 import { useFavorites } from '@/lib/favorites/favorites-store';
 import { useToast } from '@/lib/ui/toast-context';
 import type { Recipe } from '@/lib/recipes/types';
-import { colors } from '@/lib/theme/colors';
+import { makeStyles } from '@/lib/theme/make-styles';
+import { useColors } from '@/lib/theme/theme-context';
 import { radii, spacing } from '@/lib/theme/tokens';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -26,6 +31,8 @@ import { BodySkeleton } from './body-skeleton';
 const TOAST_OFFSET_ABOVE_CTA = 84;
 
 export function RecipeDetail({ id }: { id?: string }) {
+  const colors = useColors();
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
   const { showToast } = useToast();
   const { isFavorite, isPending, toggle } = useFavorites();
@@ -49,6 +56,7 @@ export function RecipeDetail({ id }: { id?: string }) {
   const shown = recipe ?? cachedSummary;
 
   const [marking, setMarking] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [timesToday, setTimesToday] = useState(0);
 
   useEffect(() => {
@@ -129,6 +137,48 @@ export function RecipeDetail({ id }: { id?: string }) {
     }
   }, [recipe, toggle, showToast]);
 
+  /**
+   * Borrar una receta propia. Pide confirmación porque no hay undo: el DELETE
+   * en Postgres es definitivo y la receta vino de un video que quizá ya no esté.
+   */
+  const handleDelete = useCallback(() => {
+    if (!recipe) return;
+    Alert.alert(
+      'Borrar esta receta',
+      `"${recipe.title}" se va a borrar para siempre. Esta acción no se puede deshacer.`,
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        {
+          text: 'Borrar',
+          style: 'destructive',
+          onPress: async () => {
+            setDeleting(true);
+            try {
+              await deleteRecipe(recipe.id);
+              // El orden importa: primero se sale de la pantalla, porque al
+              // invalidar el catálogo esta vista intentaría resolver una receta
+              // que ya no existe y mostraría el "no encontrada" un instante.
+              router.back();
+              forgetRecipe(recipe.id);
+              invalidateCatalog();
+              resetOwnRecipeCount();
+              // Pudo estar en favoritas: la FK ya la borró del lado del server
+              // (ON DELETE CASCADE), pero la store local no se enteró.
+              void reloadFavorites();
+              showToast({ message: 'Receta borrada', icon: 'trash-outline', duration: 1800 });
+            } catch (error) {
+              setDeleting(false);
+              Alert.alert(
+                'No pudimos borrarla',
+                error instanceof Error ? error.message : 'Intentá de nuevo en un momento.'
+              );
+            }
+          },
+        },
+      ]
+    );
+  }, [recipe, showToast]);
+
   // Los tres estados de abajo sólo tapan la pantalla cuando NO hay nada que
   // mostrar. Si la lista dejó un summary en caché, se entra derecho a la
   // receta y el cuerpo se completa solo.
@@ -184,6 +234,21 @@ export function RecipeDetail({ id }: { id?: string }) {
       </ScrollView>
 
       <BackButton insets={insets} />
+      {/* Sólo en las propias: el catálogo no se puede borrar, y el backend lo
+          rechaza igual (`source <> 'catalog'`), pero ofrecer el botón y que
+          falle sería una promesa rota. */}
+      {shown.source === 'user' ? (
+        <Pressable
+          onPress={handleDelete}
+          disabled={!bodyReady || deleting}
+          accessibilityRole="button"
+          accessibilityLabel="Borrar esta receta"
+          accessibilityState={{ disabled: !bodyReady || deleting }}
+          style={[styles.deleteButton, { top: insets.top + spacing.md }]}
+        >
+          <Ionicons name="trash-outline" size={20} color={colors.onPrimary} />
+        </Pressable>
+      ) : null}
       <Pressable
         onPress={handleToggleFavorite}
         disabled={!bodyReady || isPending(shown.id)}
@@ -195,7 +260,7 @@ export function RecipeDetail({ id }: { id?: string }) {
         <Ionicons
           name={isFavorite(shown.id) ? 'heart' : 'heart-outline'}
           size={22}
-          color={isFavorite(shown.id) ? colors.primary : colors.white}
+          color={isFavorite(shown.id) ? colors.primary : colors.onPrimary}
         />
       </Pressable>
 
@@ -210,6 +275,8 @@ export function RecipeDetail({ id }: { id?: string }) {
 }
 
 function BackButton({ insets }: { insets: { top: number } }) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <Pressable
       onPress={() => router.back()}
@@ -217,16 +284,16 @@ function BackButton({ insets }: { insets: { top: number } }) {
       accessibilityLabel="Volver"
       style={[styles.backButton, { top: insets.top + spacing.md }]}
     >
-      <Ionicons name="chevron-back" size={22} color={colors.white} />
+      <Ionicons name="chevron-back" size={22} color={colors.onPrimary} />
     </Pressable>
   );
 }
 
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.background },
+const useStyles = makeStyles((c) => ({
+  root: { flex: 1, backgroundColor: c.background },
   scrollContent: { paddingBottom: spacing['3xl'] },
   body: { padding: spacing.xl, gap: spacing['2xl'] },
-  centerState: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.background },
+  centerState: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: c.background },
   centerStatePadded: { padding: spacing.xl },
   backButton: {
     position: 'absolute',
@@ -234,7 +301,18 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: radii.pill,
-    backgroundColor: colors.overlay,
+    backgroundColor: c.overlay,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  // Corrido a la izquierda del de favoritos (40 de ancho + un aire de md).
+  deleteButton: {
+    position: 'absolute',
+    right: spacing.md + 40 + spacing.sm,
+    width: 40,
+    height: 40,
+    borderRadius: radii.pill,
+    backgroundColor: c.overlay,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -244,8 +322,8 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: radii.pill,
-    backgroundColor: colors.overlay,
+    backgroundColor: c.overlay,
     alignItems: 'center',
     justifyContent: 'center',
   },
-});
+}));

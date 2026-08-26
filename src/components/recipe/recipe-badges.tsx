@@ -1,8 +1,10 @@
 import { memo } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import type { RecipeComplexity } from '@/lib/recipes/types';
-import { colors, getComplexityStyle, getComplexityLabel } from '@/lib/theme/colors';
+import { getComplexityLabel, getComplexityStyle } from '@/lib/theme/palettes';
+import { makeStyles } from '@/lib/theme/make-styles';
+import { useColors } from '@/lib/theme/theme-context';
 import { radii, spacing } from '@/lib/theme/tokens';
 import { Text } from '@/components/ui/text';
 
@@ -28,6 +30,7 @@ function PillComponent({
   icon,
   label,
 }: BadgeProps & { fg: string; bg: string; icon: keyof typeof Ionicons.glyphMap; label: string }) {
+  const styles = useStyles();
   return (
     <View style={[styles.pill, size === 'sm' ? styles.pillSm : styles.pillMd, { backgroundColor: bg }]}>
       <Ionicons name={icon} size={size === 'sm' ? 12 : 14} color={fg} style={styles.icon} />
@@ -46,23 +49,27 @@ export const ComplexityBadge = memo(function ComplexityBadge({
   complexity,
   size,
 }: BadgeProps & { complexity: RecipeComplexity }) {
-  const style = getComplexityStyle(complexity);
+  const colors = useColors();
+  const style = getComplexityStyle(complexity, colors);
   return <Pill size={size} fg={style.fg} bg={style.bg} icon="speedometer-outline" label={style.label} />;
 });
 
 export const TimeBadge = memo(function TimeBadge({ minutes, size }: BadgeProps & { minutes: number }) {
+  const colors = useColors();
   return <Pill size={size} fg={colors.inkMuted} bg={colors.surfaceMuted} icon="time-outline" label={`${minutes} min`} />;
 });
 
 export const ToolBadge = memo(function ToolBadge({ tool, size }: BadgeProps & { tool: string }) {
+  const colors = useColors();
   return <Pill size={size} fg={colors.inkMuted} bg={colors.surfaceMuted} icon="construct-outline" label={tool} />;
 });
 
 export const CalorieBadge = memo(function CalorieBadge({ calories, size }: BadgeProps & { calories: number }) {
+  const colors = useColors();
   return <Pill size={size} fg={colors.gold} bg={colors.goldSoft} icon="flame-outline" label={`${calories} kcal`} />;
 });
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   pill: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -74,4 +81,4 @@ const styles = StyleSheet.create({
   pillMd: { paddingVertical: spacing.xs, paddingHorizontal: spacing.md },
   pillSm: { paddingVertical: 3, paddingHorizontal: spacing.sm },
   icon: { marginRight: 4 },
-});
+}));

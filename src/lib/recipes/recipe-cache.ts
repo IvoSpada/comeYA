@@ -74,6 +74,16 @@ export function getCachedSummary(id: string): RecipeSummary | undefined {
 }
 
 /**
+ * Evicts a single recipe. Called after deleting one of the user's own imports:
+ * without this, `resolveRecipeById` would keep serving it from cache and the
+ * recipe would appear to come back on the next navigation.
+ */
+export function forgetRecipe(id: string): void {
+  summaries.delete(id);
+  full.delete(id);
+}
+
+/**
  * Clears everything — call on logout, so the next account on this device
  * doesn't inherit the previous user's recipes (their own imports included,
  * which `resolveRecipeById` would otherwise serve straight from cache without

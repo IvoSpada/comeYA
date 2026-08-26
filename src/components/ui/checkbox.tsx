@@ -1,6 +1,7 @@
-import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { colors } from '@/lib/theme/colors';
+import { makeStyles } from '@/lib/theme/make-styles';
+import { useColors } from '@/lib/theme/theme-context';
 import { minTapSize, radii, spacing } from '@/lib/theme/tokens';
 import { Text } from '@/components/ui/text';
 
@@ -29,6 +30,8 @@ export function Checkbox({
   accessibilityLabel,
   style,
 }: CheckboxProps) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <Pressable
       onPress={onPress}
@@ -39,7 +42,7 @@ export function Checkbox({
       style={[styles.root, disabled ? styles.disabled : null, style]}
     >
       <View style={[styles.box, checked ? styles.boxChecked : null]}>
-        {checked ? <Ionicons name="checkmark" size={14} color={colors.white} /> : null}
+        {checked ? <Ionicons name="checkmark" size={14} color={colors.onPrimary} /> : null}
       </View>
       <Text variant="label" color={disabled ? colors.inkFaint : colors.ink} style={styles.label}>
         {label}
@@ -53,7 +56,7 @@ export function Checkbox({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   root: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -67,10 +70,10 @@ const styles = StyleSheet.create({
     height: 22,
     borderRadius: radii.sm - 2,
     borderWidth: 1.5,
-    borderColor: colors.border,
+    borderColor: c.border,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  boxChecked: { backgroundColor: colors.primary, borderColor: colors.primary },
+  boxChecked: { backgroundColor: c.primary, borderColor: c.primary },
   label: { flex: 1 },
-});
+}));

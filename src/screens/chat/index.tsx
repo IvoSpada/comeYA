@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { router } from 'expo-router';
-import { FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { FlatList, KeyboardAvoidingView, Platform, Pressable, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { saveChatRecipe, sendChatMessage, type ChatHistoryTurn, type SuggestedRecipe } from '@/lib/api/chat';
 import { cacheRecipe } from '@/lib/recipes/recipe-cache';
@@ -12,7 +12,8 @@ import { useToast } from '@/lib/ui/toast-context';
 import type { Recipe } from '@/lib/recipes/types';
 import { CHAT_OPENING_MESSAGE } from '@/lib/chat/mock-replies';
 import { Screen } from '@/components/ui/screen';
-import { colors } from '@/lib/theme/colors';
+import { makeStyles } from '@/lib/theme/make-styles';
+import { useColors } from '@/lib/theme/theme-context';
 import { radii, spacing, minTapSize } from '@/lib/theme/tokens';
 import { Text } from '@/components/ui/text';
 import { MessageBubble, type ChatMessage } from './message-bubble';
@@ -30,6 +31,8 @@ const IDLE_SAVE_STATE: SuggestionSaveState = { status: 'idle' };
 const TOAST_OFFSET_ABOVE_INPUT = 64;
 
 export function Chat() {
+  const colors = useColors();
+  const styles = useStyles();
   const [messages, setMessages] = useState<ChatMessage[]>([{ id: nextId(), role: 'assistant', text: CHAT_OPENING_MESSAGE }]);
   const [input, setInput] = useState('');
   const [isReplying, setIsReplying] = useState(false);
@@ -207,7 +210,7 @@ export function Chat() {
             accessibilityState={{ disabled: sendDisabled }}
             style={[styles.sendButton, { backgroundColor: sendDisabled ? colors.surfaceMuted : colors.primary }]}
           >
-            <Ionicons name="send" size={18} color={sendDisabled ? colors.inkFaint : colors.white} />
+            <Ionicons name="send" size={18} color={sendDisabled ? colors.inkFaint : colors.onPrimary} />
           </Pressable>
         </View>
       </KeyboardAvoidingView>
@@ -215,7 +218,7 @@ export function Chat() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   cooldownRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -232,14 +235,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
     borderTopWidth: 1,
-    borderTopColor: colors.border,
-    backgroundColor: colors.surface,
+    borderTopColor: c.border,
+    backgroundColor: c.surface,
   },
   iconButton: {
     width: minTapSize - 8,
     height: minTapSize - 8,
     borderRadius: radii.pill,
-    backgroundColor: colors.surfaceMuted,
+    backgroundColor: c.surfaceMuted,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -248,11 +251,11 @@ const styles = StyleSheet.create({
     minHeight: minTapSize - 8,
     maxHeight: 120,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: c.border,
     borderRadius: radii.lg,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
-    color: colors.ink,
+    color: c.ink,
     fontSize: 15,
   },
   sendButton: {
@@ -262,4 +265,4 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-});
+}));

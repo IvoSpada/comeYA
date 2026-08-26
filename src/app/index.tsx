@@ -1,13 +1,16 @@
 import { Redirect } from 'expo-router';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 import { useAuth } from '@/lib/auth/auth-context';
-import { colors } from '@/lib/theme/colors';
+import { makeStyles } from '@/lib/theme/make-styles';
+import { useColors } from '@/lib/theme/theme-context';
 
 /**
  * Auth gate: sin token → /(auth); con token → /(tabs), salvo que la persona se
  * haya registrado recién y le falte el tutorial, que va primero.
  */
 export default function AuthGate() {
+  const colors = useColors();
+  const styles = useStyles();
   const { status, onboardingPending } = useAuth();
 
   if (status === 'loading') {
@@ -22,6 +25,6 @@ export default function AuthGate() {
   return <Redirect href={onboardingPending ? '/onboarding' : '/(tabs)'} />;
 }
 
-const styles = StyleSheet.create({
-  loading: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.background },
-});
+const useStyles = makeStyles((c) => ({
+  loading: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: c.background },
+}));

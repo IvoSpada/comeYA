@@ -1,6 +1,7 @@
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import type { RecipeIngredient } from '@/lib/recipes/types';
-import { colors } from '@/lib/theme/colors';
+import { makeStyles } from '@/lib/theme/make-styles';
+import { useColors } from '@/lib/theme/theme-context';
 import { spacing } from '@/lib/theme/tokens';
 import { Text } from '@/components/ui/text';
 import { SectionLabel } from '@/components/branding/section-label';
@@ -10,6 +11,8 @@ function formatAmount(ingredient: RecipeIngredient): string {
 }
 
 export function IngredientsSection({ ingredients }: { ingredients: RecipeIngredient[] }) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <View style={styles.root}>
       <SectionLabel>Ingredientes</SectionLabel>
@@ -27,7 +30,7 @@ export function IngredientsSection({ ingredients }: { ingredients: RecipeIngredi
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   root: { gap: 0 },
   row: {
     flexDirection: 'row',
@@ -36,8 +39,8 @@ const styles = StyleSheet.create({
     gap: spacing.md,
     paddingVertical: spacing.md,
     borderBottomWidth: 1,
-    borderBottomColor: colors.border,
+    borderBottomColor: c.border,
   },
   lastRow: { borderBottomWidth: 0 },
   name: { flex: 1 },
-});
+}));

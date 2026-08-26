@@ -1,9 +1,10 @@
-import { ActivityIndicator, FlatList, Modal, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, FlatList, Modal, Pressable, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { countryName } from '@/lib/constants/countries';
 import type { CountryOption } from '@/lib/api/recipes';
-import { colors } from '@/lib/theme/colors';
+import { makeStyles } from '@/lib/theme/make-styles';
+import { useColors } from '@/lib/theme/theme-context';
 import { radii, spacing, minTapSize } from '@/lib/theme/tokens';
 import { Text } from '@/components/ui/text';
 import { Button } from '@/components/ui/button';
@@ -38,6 +39,8 @@ export function CountryFilterModal({
   onClose,
   onRetry,
 }: CountryFilterModalProps) {
+  const colors = useColors();
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
   const selectedCount = options.filter((option) => selected.includes(option.code)).length;
 
@@ -102,10 +105,10 @@ export function CountryFilterModal({
   );
 }
 
-const styles = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: colors.overlay },
+const useStyles = makeStyles((c) => ({
+  backdrop: { flex: 1, backgroundColor: c.overlay },
   sheet: {
-    backgroundColor: colors.surface,
+    backgroundColor: c.surface,
     borderTopLeftRadius: radii.xl,
     borderTopRightRadius: radii.xl,
     maxHeight: '75%',
@@ -118,4 +121,4 @@ const styles = StyleSheet.create({
   centerState: { paddingVertical: spacing['3xl'], alignItems: 'center', gap: spacing.sm },
   footer: { paddingTop: spacing.md, gap: spacing.sm },
   clearRow: { alignSelf: 'center', minHeight: minTapSize - 20, justifyContent: 'center' },
-});
+}));

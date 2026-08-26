@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { useCountries } from '@/hooks/use-countries';
 import { countryName, HOME_COUNTRY } from '@/lib/constants/countries';
 import { setCountries, toggleCountry, useCountryFilter } from '@/lib/filters/country-filter-store';
 import { spacing } from '@/lib/theme/tokens';
-import { colors } from '@/lib/theme/colors';
+import { makeStyles } from '@/lib/theme/make-styles';
+import { useColors } from '@/lib/theme/theme-context';
 import { Text } from '@/components/ui/text';
 import { SectionLabel } from '@/components/branding/section-label';
 import { FilterChip } from '@/components/filters/filter-chip';
@@ -20,6 +21,8 @@ import { CountryFilterModal } from '@/components/filters/country-filter-modal';
  * no se contradigan.
  */
 export function CountryFilterRow() {
+  const colors = useColors();
+  const styles = useStyles();
   const selected = useCountryFilter();
   const { countries, loading, error, reload } = useCountries();
   const [modalVisible, setModalVisible] = useState(false);
@@ -73,7 +76,7 @@ export function CountryFilterRow() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   section: { gap: spacing.sm },
   chipRow: { flexDirection: 'row', gap: spacing.sm, flexWrap: 'wrap' },
-});
+}));

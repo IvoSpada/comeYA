@@ -1,9 +1,10 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import type { SuggestedRecipe } from '@/lib/api/chat';
 import { normalizeComplexity } from '@/lib/api/adapters';
-import { colors } from '@/lib/theme/colors';
+import { makeStyles } from '@/lib/theme/make-styles';
+import { useColors } from '@/lib/theme/theme-context';
 import { radii, spacing } from '@/lib/theme/tokens';
 import { Text } from '@/components/ui/text';
 import { Button } from '@/components/ui/button';
@@ -28,6 +29,8 @@ interface SuggestionCardProps {
  * saves it and it gets a real id.
  */
 export function SuggestionCard({ suggestion, state, onSave }: SuggestionCardProps) {
+  const colors = useColors();
+  const styles = useStyles();
   const complexity = normalizeComplexity(suggestion.complexity);
   const minutes = Number(suggestion.time_minutes);
   const ingredientCount = suggestion.ingredients?.length ?? 0;
@@ -94,18 +97,18 @@ export function SuggestionCard({ suggestion, state, onSave }: SuggestionCardProp
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   root: {
     gap: spacing.sm,
     padding: spacing.lg,
     borderRadius: radii.lg,
     borderWidth: 1,
     borderStyle: 'dashed',
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
+    borderColor: c.border,
+    backgroundColor: c.surface,
   },
-  rootSaved: { borderStyle: 'solid', borderColor: colors.accent },
+  rootSaved: { borderStyle: 'solid', borderColor: c.accent },
   headerRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   badgeRow: { flexDirection: 'row', gap: spacing.xs, flexWrap: 'wrap' },
   viewLink: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, alignSelf: 'flex-start' },
-});
+}));

@@ -1,7 +1,8 @@
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import type { RecipeMacros } from '@/lib/recipes/types';
-import { colors } from '@/lib/theme/colors';
+import { makeStyles } from '@/lib/theme/make-styles';
+import { useColors } from '@/lib/theme/theme-context';
 import { radii, spacing } from '@/lib/theme/tokens';
 import { Text } from '@/components/ui/text';
 import { SectionLabel } from '@/components/branding/section-label';
@@ -15,6 +16,8 @@ const ITEMS: { key: keyof RecipeMacros; label: string; unit: string; icon: keyof
 
 /** Only rendered when the recipe has macros — never shown as zeros/blank boxes. */
 export function NutritionGrid({ macros }: { macros: RecipeMacros }) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <View style={styles.root}>
       <SectionLabel>Información nutricional (receta completa)</SectionLabel>
@@ -33,17 +36,17 @@ export function NutritionGrid({ macros }: { macros: RecipeMacros }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   root: { gap: spacing.sm },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
   cell: {
     flexBasis: '46%',
     flexGrow: 1,
-    backgroundColor: colors.surface,
+    backgroundColor: c.surface,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: c.border,
     borderRadius: radii.lg,
     padding: spacing.lg,
     gap: spacing.xs,
   },
-});
+}));

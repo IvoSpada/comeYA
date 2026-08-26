@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { colors } from '@/lib/theme/colors';
+import { makeStyles } from '@/lib/theme/make-styles';
+import { useColors } from '@/lib/theme/theme-context';
 import { radii, spacing, minTapSize } from '@/lib/theme/tokens';
 import { Text } from '@/components/ui/text';
 
@@ -13,6 +14,8 @@ interface EquipmentListProps {
 
 /** Local, in-memory only — resets to the defaults every app launch, by design. */
 export function EquipmentList({ items, onAdd, onRemove }: EquipmentListProps) {
+  const colors = useColors();
+  const styles = useStyles();
   const [draft, setDraft] = useState('');
 
   const handleAdd = () => {
@@ -50,14 +53,14 @@ export function EquipmentList({ items, onAdd, onRemove }: EquipmentListProps) {
           onSubmitEditing={handleAdd}
         />
         <Pressable onPress={handleAdd} accessibilityRole="button" accessibilityLabel="Agregar" style={styles.addButton}>
-          <Ionicons name="add" size={20} color={colors.white} />
+          <Ionicons name="add" size={20} color={colors.onPrimary} />
         </Pressable>
       </View>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   root: { gap: spacing.md },
   chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   chip: {
@@ -66,8 +69,8 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
     borderRadius: radii.pill,
     borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
+    borderColor: c.border,
+    backgroundColor: c.surface,
     paddingVertical: spacing.sm,
     paddingHorizontal: spacing.md,
   },
@@ -76,18 +79,18 @@ const styles = StyleSheet.create({
     flex: 1,
     minHeight: minTapSize - 8,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: c.border,
     borderRadius: radii.md,
     paddingHorizontal: spacing.md,
-    color: colors.ink,
+    color: c.ink,
     fontSize: 15,
   },
   addButton: {
     width: minTapSize - 8,
     height: minTapSize - 8,
     borderRadius: radii.md,
-    backgroundColor: colors.primary,
+    backgroundColor: c.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },
-});
+}));

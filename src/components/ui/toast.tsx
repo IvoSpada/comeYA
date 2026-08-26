@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Animated, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Animated, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { colors } from '@/lib/theme/colors';
+import { makeStyles } from '@/lib/theme/make-styles';
+import { useColors } from '@/lib/theme/theme-context';
 import { radii, spacing, shadow } from '@/lib/theme/tokens';
 import { Text } from './text';
 
@@ -27,6 +28,8 @@ interface ToastProps {
  * never eats taps meant for the screen underneath).
  */
 export function Toast({ visible, message, icon = 'checkmark-circle', bottomOffset = 0, onPress, actionLabel, busy }: ToastProps) {
+  const colors = useColors();
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
   const [opacity] = useState(() => new Animated.Value(0));
 
@@ -43,21 +46,21 @@ export function Toast({ visible, message, icon = 'checkmark-circle', bottomOffse
   const content = (
     <>
       {busy ? (
-        <ActivityIndicator color={colors.white} style={styles.icon} />
+        <ActivityIndicator color={colors.onPrimary} style={styles.icon} />
       ) : (
-        <Ionicons name={icon} size={20} color={colors.white} style={styles.icon} />
+        <Ionicons name={icon} size={20} color={colors.onPrimary} style={styles.icon} />
       )}
-      <Text variant="label" color={colors.white} style={styles.message}>
+      <Text variant="label" color={colors.onPrimary} style={styles.message}>
         {message}
       </Text>
       {onPress ? (
         <View style={styles.action}>
           {actionLabel ? (
-            <Text variant="label" color={colors.white}>
+            <Text variant="label" color={colors.onPrimary}>
               {actionLabel}
             </Text>
           ) : null}
-          <Ionicons name="chevron-forward" size={16} color={colors.white} />
+          <Ionicons name="chevron-forward" size={16} color={colors.onPrimary} />
         </View>
       ) : null}
     </>
@@ -84,12 +87,12 @@ export function Toast({ visible, message, icon = 'checkmark-circle', bottomOffse
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   wrap: { position: 'absolute', left: spacing.xl, right: spacing.xl },
   banner: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.ink,
+    backgroundColor: c.ink,
     borderRadius: radii.lg,
     paddingVertical: spacing.md,
     paddingHorizontal: spacing.lg,
@@ -99,4 +102,4 @@ const styles = StyleSheet.create({
   icon: { marginRight: spacing.sm },
   message: { flex: 1 },
   action: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, marginLeft: spacing.sm },
-});
+}));
