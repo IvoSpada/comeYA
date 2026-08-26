@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
-import { StyleSheet, View, type ViewStyle } from 'react-native';
-import { colors } from '@/lib/theme/colors';
+import { View, type ViewStyle } from 'react-native';
+import { makeStyles } from '@/lib/theme/make-styles';
 import { radii, spacing, shadow } from '@/lib/theme/tokens';
 
 interface CardProps {
@@ -12,6 +12,7 @@ interface CardProps {
 }
 
 export function Card({ children, variant = 'flat', padding = 'lg', style }: CardProps) {
+  const styles = useStyles();
   return (
     <View
       style={[
@@ -26,16 +27,16 @@ export function Card({ children, variant = 'flat', padding = 'lg', style }: Card
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   base: {
-    backgroundColor: colors.surface,
+    backgroundColor: c.surface,
     borderRadius: radii.lg,
   },
   flat: {
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: c.border,
   },
   raised: {
     ...shadow.card,
   },
-});
+}));

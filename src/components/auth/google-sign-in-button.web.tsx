@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { loadGoogleIdentityScript } from '@/lib/auth/google-signin';
 import { getGoogleClientId } from '@/lib/auth/google-client-id';
-import { colors } from '@/lib/theme/colors';
+import { makeStyles } from '@/lib/theme/make-styles';
+import { useColors } from '@/lib/theme/theme-context';
 import { spacing } from '@/lib/theme/tokens';
 import { Text } from '@/components/ui/text';
 
@@ -26,6 +27,8 @@ interface GoogleSignInButtonProps {
 
 /** Web variant: renders Google's own Identity Services button into this container. */
 export function GoogleSignInButton({ onIdToken, disabled }: GoogleSignInButtonProps) {
+  const colors = useColors();
+  const styles = useStyles();
   const containerRef = useRef<View>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -83,7 +86,7 @@ export function GoogleSignInButton({ onIdToken, disabled }: GoogleSignInButtonPr
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   disabled: { opacity: 0.5 },
   error: { marginTop: spacing.sm },
-});
+}));

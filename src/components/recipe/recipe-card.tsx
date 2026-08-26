@@ -3,7 +3,8 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import type { RecipeSummary } from '@/lib/recipes/types';
-import { colors } from '@/lib/theme/colors';
+import { makeStyles } from '@/lib/theme/make-styles';
+import { useColors } from '@/lib/theme/theme-context';
 import { radii, spacing, shadow } from '@/lib/theme/tokens';
 import { Text } from '@/components/ui/text';
 import { ComplexityBadge, PILL_SM_HEIGHT, TimeBadge } from './recipe-badges';
@@ -31,6 +32,8 @@ interface RecipeCardProps {
 }
 
 function RecipeCardComponent({ recipe, variant = 'grid', onPress }: RecipeCardProps) {
+  const colors = useColors();
+  const styles = useStyles();
   const isFeatured = variant === 'featured';
 
   /**
@@ -70,7 +73,7 @@ function RecipeCardComponent({ recipe, variant = 'grid', onPress }: RecipeCardPr
         ) : null}
         {recipe.source === 'user' ? (
           <View style={styles.sourceBadge}>
-            <Ionicons name="sparkles" size={12} color={colors.white} />
+            <Ionicons name="sparkles" size={12} color={colors.onPrimary} />
           </View>
         ) : null}
       </View>
@@ -98,20 +101,20 @@ function RecipeCardComponent({ recipe, variant = 'grid', onPress }: RecipeCardPr
  */
 export const RecipeCard = memo(RecipeCardComponent);
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   root: {
     flex: 1,
-    backgroundColor: colors.surface,
+    backgroundColor: c.surface,
     borderRadius: radii.lg,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: c.border,
     overflow: 'hidden',
   },
   rootFeatured: {
     ...shadow.card,
     borderWidth: 0,
   },
-  imageWrap: { backgroundColor: colors.surfaceMuted },
+  imageWrap: { backgroundColor: c.surfaceMuted },
   imageGrid: { aspectRatio: 1 },
   imageFeatured: { aspectRatio: 16 / 10 },
   sourceBadge: {
@@ -121,7 +124,7 @@ const styles = StyleSheet.create({
     width: 24,
     height: 24,
     borderRadius: radii.pill,
-    backgroundColor: colors.overlay,
+    backgroundColor: c.overlay,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -133,4 +136,4 @@ const styles = StyleSheet.create({
   titleFeatured: { minHeight: 20 },
   // Sin flexWrap: los badges se encogen antes que saltar a una segunda línea.
   badgeRow: { flexDirection: 'row', gap: spacing.xs, height: PILL_SM_HEIGHT, alignItems: 'center' },
-});
+}));

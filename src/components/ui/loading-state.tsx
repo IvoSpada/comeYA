@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
-import { colors } from '@/lib/theme/colors';
+import { ActivityIndicator, View } from 'react-native';
+import { makeStyles } from '@/lib/theme/make-styles';
+import { useColors } from '@/lib/theme/theme-context';
 import { radii, spacing } from '@/lib/theme/tokens';
 import { Text } from './text';
 
@@ -12,6 +13,8 @@ interface LoadingStateProps {
 
 /** Spinner + a rotating text message — used anywhere a multi-second wait needs to feel alive. */
 export function LoadingState({ messages, intervalMs = 2200 }: LoadingStateProps) {
+  const colors = useColors();
+  const styles = useStyles();
   const [index, setIndex] = useState(0);
 
   useEffect(() => {
@@ -32,13 +35,13 @@ export function LoadingState({ messages, intervalMs = 2200 }: LoadingStateProps)
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   root: {
     alignItems: 'center',
     justifyContent: 'center',
     padding: spacing['3xl'],
-    backgroundColor: colors.surfaceMuted,
+    backgroundColor: c.surfaceMuted,
     borderRadius: radii.lg,
   },
   message: { marginTop: spacing.lg, maxWidth: 260 },
-});
+}));

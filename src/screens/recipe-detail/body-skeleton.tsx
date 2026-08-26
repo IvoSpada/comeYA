@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
-import { colors } from '@/lib/theme/colors';
+import { makeStyles } from '@/lib/theme/make-styles';
 import { radii, spacing } from '@/lib/theme/tokens';
 import { SectionLabel } from '@/components/branding/section-label';
 
@@ -19,6 +19,7 @@ const STEP_WIDTHS = ['100%', '92%', '100%', '78%'] as const;
  * que la lista ya tenía y esto marca el hueco: se ve la receta llenándose.
  */
 export function BodySkeleton() {
+  const styles = useStyles();
   const pulse = useSharedValue(0.4);
 
   useEffect(() => {
@@ -46,9 +47,9 @@ export function BodySkeleton() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   root: { gap: spacing['2xl'] },
   section: { gap: spacing.sm },
-  line: { height: 16, borderRadius: radii.sm, backgroundColor: colors.surfaceMuted },
-  block: { height: 44, borderRadius: radii.sm, backgroundColor: colors.surfaceMuted },
-});
+  line: { height: 16, borderRadius: radii.sm, backgroundColor: c.surfaceMuted },
+  block: { height: 44, borderRadius: radii.sm, backgroundColor: c.surfaceMuted },
+}));

@@ -1,34 +1,37 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { colors } from '@/lib/theme/colors';
+import { makeStyles } from '@/lib/theme/make-styles';
+import { useColors } from '@/lib/theme/theme-context';
 import { radii, spacing } from '@/lib/theme/tokens';
 import { Text } from '@/components/ui/text';
 
 export function PremiumBanner({ onPress }: { onPress: () => void }) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <Pressable onPress={onPress} accessibilityRole="button" style={styles.root}>
       <View style={styles.iconBadge}>
-        <Ionicons name="star" size={20} color={colors.white} />
+        <Ionicons name="star" size={20} color={colors.onPrimary} />
       </View>
       <View style={styles.textWrap}>
-        <Text variant="label" color={colors.white}>
+        <Text variant="label" color={colors.onPrimary}>
           Pasate a Premium
         </Text>
         <Text variant="caption" color={colors.primarySoft}>
           IA sin límites, planificación semanal y más.
         </Text>
       </View>
-      <Ionicons name="chevron-forward" size={18} color={colors.white} />
+      <Ionicons name="chevron-forward" size={18} color={colors.onPrimary} />
     </Pressable>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   root: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
-    backgroundColor: colors.primary,
+    backgroundColor: c.primary,
     borderRadius: radii.lg,
     padding: spacing.lg,
   },
@@ -41,4 +44,4 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   textWrap: { flex: 1, gap: 2 },
-});
+}));

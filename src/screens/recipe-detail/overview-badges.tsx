@@ -1,7 +1,8 @@
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import type { Recipe, RecipeSummary } from '@/lib/recipes/types';
-import { colors } from '@/lib/theme/colors';
+import { makeStyles } from '@/lib/theme/make-styles';
+import { useColors } from '@/lib/theme/theme-context';
 import { radii, spacing } from '@/lib/theme/tokens';
 import { Text } from '@/components/ui/text';
 import { ComplexityBadge, TimeBadge, ToolBadge, CalorieBadge } from '@/components/recipe/recipe-badges';
@@ -14,6 +15,8 @@ import { ComplexityBadge, TimeBadge, ToolBadge, CalorieBadge } from '@/component
 type OverviewRecipe = RecipeSummary & Partial<Pick<Recipe, 'tools' | 'macros'>>;
 
 export function OverviewBadges({ recipe }: { recipe: OverviewRecipe }) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <View style={styles.root}>
       <Text variant="title">{recipe.title}</Text>
@@ -37,17 +40,17 @@ export function OverviewBadges({ recipe }: { recipe: OverviewRecipe }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   root: { gap: spacing.md },
   savedBadge: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.xs,
     alignSelf: 'flex-start',
-    backgroundColor: colors.accentSoft,
+    backgroundColor: c.accentSoft,
     borderRadius: radii.pill,
     paddingVertical: 4,
     paddingHorizontal: spacing.md,
   },
   badgeRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-});
+}));

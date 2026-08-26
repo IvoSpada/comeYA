@@ -1,7 +1,8 @@
 import { memo } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { colors } from '@/lib/theme/colors';
+import { makeStyles } from '@/lib/theme/make-styles';
+import { useColors } from '@/lib/theme/theme-context';
 import { minTapSize, radii, spacing } from '@/lib/theme/tokens';
 import { Text } from '@/components/ui/text';
 
@@ -22,6 +23,8 @@ interface StepProps {
 }
 
 function Step({ icon, label, disabled, onPress }: StepProps) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <Pressable
       onPress={onPress}
@@ -45,6 +48,8 @@ function Step({ icon, label, disabled, onPress }: StepProps) {
  * cuando hay más de dos páginas, para no llenar la barra de botones inertes.
  */
 function PaginationComponent({ page, totalPages, onChange, busy = false }: PaginationProps) {
+  const colors = useColors();
+  const styles = useStyles();
   if (totalPages <= 1) return null;
 
   const atFirst = page <= 1;
@@ -77,7 +82,7 @@ function PaginationComponent({ page, totalPages, onChange, busy = false }: Pagin
 
 export const Pagination = memo(PaginationComponent);
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   root: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -92,11 +97,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderRadius: radii.md,
     borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
+    borderColor: c.border,
+    backgroundColor: c.surface,
   },
-  stepDisabled: { backgroundColor: colors.background, borderColor: colors.border, opacity: 0.5 },
-  stepPressed: { backgroundColor: colors.surfaceMuted },
+  stepDisabled: { backgroundColor: c.background, borderColor: c.border, opacity: 0.5 },
+  stepPressed: { backgroundColor: c.surfaceMuted },
   indicator: {
     minWidth: 76,
     height: minTapSize,
@@ -104,4 +109,4 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: spacing.md,
   },
-});
+}));

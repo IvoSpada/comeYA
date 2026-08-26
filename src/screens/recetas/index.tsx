@@ -1,6 +1,6 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { router } from 'expo-router';
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, TextInput, useWindowDimensions, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { filterCatalog, matchesSearch, type MealCourse, type TimeBand } from '@/lib/recipes/filters';
 import { useCatalog, useOwnRecipeCount, invalidateCatalog } from '@/hooks/use-catalog';
@@ -24,7 +24,8 @@ import { FilterChip } from '@/components/filters/filter-chip';
 import { CountryFilterRow } from '@/components/filters/country-filter-row';
 import { GRID_CARD_BODY_HEIGHT, RecipeCard } from '@/components/recipe/recipe-card';
 import { ImportRecipeSheet } from '@/components/import/import-recipe-sheet';
-import { colors } from '@/lib/theme/colors';
+import { makeStyles } from '@/lib/theme/make-styles';
+import { useColors } from '@/lib/theme/theme-context';
 import { radii, spacing, minTapSize } from '@/lib/theme/tokens';
 
 /** 90 -> "1:30", 45 -> "45s". Una cuenta en minutos se lee mejor que "312s". */
@@ -77,6 +78,7 @@ const CatalogGridItem = memo(function CatalogGridItem({
   recipe: RecipeSummary;
   onSelect: (id: string) => void;
 }) {
+  const styles = useStyles();
   const handlePress = useCallback(() => onSelect(recipe.id), [onSelect, recipe.id]);
 
   return (
@@ -137,6 +139,8 @@ const ListHeader = memo(function ListHeader({
   hasActiveFilters,
   onClearFilters,
 }: HeaderProps) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <View style={styles.header}>
       <View style={styles.searchWrap}>
@@ -259,6 +263,8 @@ const ListHeader = memo(function ListHeader({
 });
 
 export function Recetas() {
+  const colors = useColors();
+  const styles = useStyles();
   const { width } = useWindowDimensions();
   const numColumns = width >= 900 ? 4 : width >= 640 ? 3 : 2;
   const listRef = useRef<FlatList<RecipeSummary>>(null);
@@ -543,6 +549,10 @@ export function Recetas() {
     favorites.length,
     selectedCountries.length,
     reloadCatalog,
+    // El memo pinta con la paleta activa: sin estas dos, al cambiar de tema el
+    // estado vacio se quedaba con los colores del tema anterior.
+    colors.primary,
+    styles.centerState,
   ]);
 
   return (
@@ -615,7 +625,7 @@ export function Recetas() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   header: { gap: spacing.lg, marginBottom: spacing.lg },
   listContent: { padding: spacing.xl, paddingBottom: spacing['5xl'] + minTapSize },
   row: { gap: spacing.md },
@@ -625,13 +635,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     minHeight: minTapSize,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: c.border,
     borderRadius: radii.md,
     paddingHorizontal: spacing.md,
-    backgroundColor: colors.surface,
+    backgroundColor: c.surface,
   },
   searchIcon: { marginRight: spacing.sm },
-  searchInput: { flex: 1, color: colors.ink, fontSize: 15, paddingVertical: spacing.sm },
+  searchInput: { flex: 1, color: c.ink, fontSize: 15, paddingVertical: spacing.sm },
   clearButton: { padding: spacing.xs },
   section: { gap: spacing.sm },
   chipRow: { flexDirection: 'row', gap: spacing.sm, flexWrap: 'wrap' },
@@ -642,7 +652,7 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     padding: spacing.md,
     borderRadius: radii.md,
-    backgroundColor: colors.dangerSoft,
+    backgroundColor: c.dangerSoft,
   },
   errorText: { flex: 1 },
   centerState: { paddingVertical: spacing['3xl'], alignItems: 'center' },
@@ -652,4 +662,4 @@ const styles = StyleSheet.create({
     right: spacing.xl,
     bottom: spacing.lg,
   },
-});
+}));

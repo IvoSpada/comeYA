@@ -2,12 +2,15 @@ import { StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import type { User } from '@/lib/recipes/types';
-import { colors } from '@/lib/theme/colors';
+import { makeStyles } from '@/lib/theme/make-styles';
+import { useColors } from '@/lib/theme/theme-context';
 import { radii, spacing } from '@/lib/theme/tokens';
 import { Text } from '@/components/ui/text';
 import { Card } from '@/components/ui/card';
 
 export function UserHeaderCard({ user }: { user: User }) {
+  const colors = useColors();
+  const styles = useStyles();
   const isPremium = user.plan === 'premium';
   return (
     <Card variant="raised" padding="lg">
@@ -37,17 +40,17 @@ export function UserHeaderCard({ user }: { user: User }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
   avatar: {
     width: 64,
     height: 64,
     borderRadius: radii.pill,
-    backgroundColor: colors.surfaceMuted,
+    backgroundColor: c.surfaceMuted,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
   },
   info: { flex: 1, gap: spacing.xs },
   pill: { alignSelf: 'flex-start', borderRadius: radii.pill, paddingHorizontal: spacing.md, paddingVertical: 4, marginTop: spacing.xs },
-});
+}));

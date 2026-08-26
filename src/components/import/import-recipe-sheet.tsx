@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { Alert, KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Modal, Platform, Pressable, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { colors } from '@/lib/theme/colors';
+import { makeStyles } from '@/lib/theme/make-styles';
+import { useColors } from '@/lib/theme/theme-context';
 import { radii, spacing, minTapSize } from '@/lib/theme/tokens';
 import { Text } from '@/components/ui/text';
 import { Button } from '@/components/ui/button';
@@ -20,6 +21,8 @@ interface ImportRecipeSheetProps {
  * instead of being held here for ~30s watching a spinner.
  */
 export function ImportRecipeSheet({ visible, onClose, onSubmit }: ImportRecipeSheetProps) {
+  const colors = useColors();
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
   const [url, setUrl] = useState('');
 
@@ -81,11 +84,11 @@ export function ImportRecipeSheet({ visible, onClose, onSubmit }: ImportRecipeSh
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   flex: { flex: 1 },
-  backdrop: { flex: 1, backgroundColor: colors.overlay },
+  backdrop: { flex: 1, backgroundColor: c.overlay },
   sheet: {
-    backgroundColor: colors.surface,
+    backgroundColor: c.surface,
     borderTopLeftRadius: radii.xl,
     borderTopRightRadius: radii.xl,
     paddingHorizontal: spacing.xl,
@@ -97,10 +100,10 @@ const styles = StyleSheet.create({
   input: {
     minHeight: minTapSize,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: c.border,
     borderRadius: radii.md,
     paddingHorizontal: spacing.lg,
-    color: colors.ink,
+    color: c.ink,
     fontSize: 15,
   },
-});
+}));

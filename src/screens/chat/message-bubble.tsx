@@ -1,9 +1,10 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import type { Recipe } from '@/lib/recipes/types';
 import type { SuggestedRecipe } from '@/lib/api/chat';
-import { colors } from '@/lib/theme/colors';
+import { makeStyles } from '@/lib/theme/make-styles';
+import { useColors } from '@/lib/theme/theme-context';
 import { radii, spacing } from '@/lib/theme/tokens';
 import { Text } from '@/components/ui/text';
 import { RecipeCard } from '@/components/recipe/recipe-card';
@@ -37,12 +38,14 @@ export function MessageBubble({
   suggestionState,
   onSaveSuggestion,
 }: MessageBubbleProps) {
+  const colors = useColors();
+  const styles = useStyles();
   const isUser = message.role === 'user';
 
   return (
     <View style={[styles.row, isUser ? styles.rowUser : styles.rowAssistant]}>
       <View style={[styles.bubble, isUser ? styles.bubbleUser : styles.bubbleAssistant]}>
-        <Text variant="body" color={isUser ? colors.white : colors.ink}>
+        <Text variant="body" color={isUser ? colors.onPrimary : colors.ink}>
           {message.text}
         </Text>
       </View>
@@ -71,14 +74,14 @@ export function MessageBubble({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   row: { gap: spacing.sm, maxWidth: '86%' },
   rowUser: { alignSelf: 'flex-end' },
   rowAssistant: { alignSelf: 'flex-start' },
   bubble: { borderRadius: radii.lg, paddingVertical: spacing.md, paddingHorizontal: spacing.lg },
-  bubbleUser: { backgroundColor: colors.primary, borderBottomRightRadius: radii.sm },
-  bubbleAssistant: { backgroundColor: colors.surfaceMuted, borderBottomLeftRadius: radii.sm },
+  bubbleUser: { backgroundColor: c.primary, borderBottomRightRadius: radii.sm },
+  bubbleAssistant: { backgroundColor: c.surfaceMuted, borderBottomLeftRadius: radii.sm },
   recipeWrap: { gap: spacing.sm },
   saveButton: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, alignSelf: 'flex-start' },
   saveButtonPending: { opacity: 0.5 },
-});
+}));

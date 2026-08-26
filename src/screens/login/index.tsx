@@ -1,14 +1,17 @@
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { router } from 'expo-router';
 import { Screen } from '@/components/ui/screen';
 import { Text } from '@/components/ui/text';
 import { AppLogo } from '@/components/branding/app-logo';
 import { GoogleSignInButton } from '@/components/auth/google-sign-in-button';
 import { useAuth } from '@/lib/auth/auth-context';
-import { colors } from '@/lib/theme/colors';
+import { makeStyles } from '@/lib/theme/make-styles';
+import { useColors } from '@/lib/theme/theme-context';
 import { spacing } from '@/lib/theme/tokens';
 
 export function Login() {
+  const colors = useColors();
+  const styles = useStyles();
   const { signInWithIdToken } = useAuth();
 
   const handleIdToken = async (idToken: string) => {
@@ -38,10 +41,10 @@ export function Login() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   root: { justifyContent: 'space-between', padding: spacing['3xl'] },
   content: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   title: { marginTop: spacing.xl },
   subtitle: { maxWidth: 320, marginTop: spacing.sm },
   footer: { paddingBottom: spacing.xl },
-});
+}));

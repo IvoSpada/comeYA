@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { router, useFocusEffect } from 'expo-router';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '@/lib/auth/auth-context';
 import { getGreeting } from '@/lib/time/greeting';
@@ -14,6 +14,7 @@ import type { MealCourse, TimeBand } from '@/lib/recipes/filters';
 import type { Recipe, RecipeComplexity } from '@/lib/recipes/types';
 import { Screen } from '@/components/ui/screen';
 import { Text } from '@/components/ui/text';
+import { ThemeToggle } from '@/components/ui/theme-toggle';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -23,7 +24,8 @@ import { FilterChip } from '@/components/filters/filter-chip';
 import { CountryFilterRow } from '@/components/filters/country-filter-row';
 import { IngredientsFilterModal } from '@/components/filters/ingredients-filter-modal';
 import { RecipeCard } from '@/components/recipe/recipe-card';
-import { colors } from '@/lib/theme/colors';
+import { makeStyles } from '@/lib/theme/make-styles';
+import { useColors } from '@/lib/theme/theme-context';
 import { spacing } from '@/lib/theme/tokens';
 import { RefineActionTile } from './refine-action-tile';
 import { MealHistoryRow } from './meal-history-row';
@@ -52,6 +54,8 @@ const TIME_OPTIONS: { value: TimeBand; label: string }[] = [
 type RefineAction = 'parecido' | 'diferente' | 'simple' | 'elaborado';
 
 export function Home() {
+  const colors = useColors();
+  const styles = useStyles();
   const { user } = useAuth();
   const firstName = user?.name?.trim().split(' ')[0] || 'che';
 
@@ -278,9 +282,12 @@ export function Home() {
   return (
     <Screen>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <Text variant="display">
-          {getGreeting()}, {firstName}
-        </Text>
+        <View style={styles.greetingRow}>
+          <Text variant="display" style={styles.greeting}>
+            {getGreeting()}, {firstName}
+          </Text>
+          <ThemeToggle />
+        </View>
 
         <View style={styles.section}>
           <SectionLabel>Complejidad</SectionLabel>
@@ -429,7 +436,16 @@ export function Home() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
+  greetingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.md,
+  },
+  // El saludo se queda con el ancho sobrante y corta si el nombre es largo,
+  // en vez de empujar el boton fuera de la pantalla.
+  greeting: { flex: 1 },
   content: { padding: spacing.xl, paddingBottom: spacing['4xl'], gap: spacing.xl },
   section: { gap: spacing.sm },
   chipRow: { flexDirection: 'row', gap: spacing.sm, flexWrap: 'wrap' },
@@ -445,4 +461,4 @@ const styles = StyleSheet.create({
   historyRow: { gap: spacing.md, paddingRight: spacing.xl },
   historyEmpty: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   historyEmptyText: { flex: 1 },
-});
+}));

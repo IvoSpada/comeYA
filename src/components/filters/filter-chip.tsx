@@ -1,6 +1,7 @@
-import { Pressable, StyleSheet } from 'react-native';
+import { Pressable } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { colors } from '@/lib/theme/colors';
+import { makeStyles } from '@/lib/theme/make-styles';
+import { useColors } from '@/lib/theme/theme-context';
 import { radii, spacing, minTapSize } from '@/lib/theme/tokens';
 import { Text } from '@/components/ui/text';
 
@@ -19,7 +20,9 @@ interface FilterChipProps {
  * recommendation pool; Recetas' are live grid filters).
  */
 export function FilterChip({ label, selected, onPress, icon, accessibilityLabel }: FilterChipProps) {
-  const foreground = selected ? colors.white : colors.ink;
+  const colors = useColors();
+  const styles = useStyles();
+  const foreground = selected ? colors.onPrimary : colors.ink;
 
   return (
     <Pressable
@@ -37,7 +40,7 @@ export function FilterChip({ label, selected, onPress, icon, accessibilityLabel 
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   root: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -48,6 +51,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderWidth: 1,
   },
-  selected: { backgroundColor: colors.primary, borderColor: colors.primary },
-  unselected: { backgroundColor: colors.surface, borderColor: colors.border },
-});
+  selected: { backgroundColor: c.primary, borderColor: c.primary },
+  unselected: { backgroundColor: c.surface, borderColor: c.border },
+}));

@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import { router } from 'expo-router';
-import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, Pressable, ScrollView, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '@/lib/auth/auth-context';
 import { Screen } from '@/components/ui/screen';
 import { Text } from '@/components/ui/text';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { colors } from '@/lib/theme/colors';
+import { makeStyles } from '@/lib/theme/make-styles';
+import { useColors } from '@/lib/theme/theme-context';
 import { radii, spacing } from '@/lib/theme/tokens';
 
 const BENEFITS = [
@@ -23,6 +24,8 @@ const BENEFITS = [
 const SUBSCRIBE_DELAY_MS = 1200;
 
 export function Premium() {
+  const colors = useColors();
+  const styles = useStyles();
   const { updatePlan } = useAuth();
   const [subscribing, setSubscribing] = useState(false);
 
@@ -50,7 +53,7 @@ export function Premium() {
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View style={styles.hero}>
           <View style={styles.heroBadge}>
-            <Ionicons name="star" size={26} color={colors.white} />
+            <Ionicons name="star" size={26} color={colors.onPrimary} />
           </View>
           <Text variant="title" align="center">
             Cociná sin límites
@@ -83,7 +86,7 @@ export function Premium() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -98,7 +101,7 @@ const styles = StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: radii.pill,
-    backgroundColor: colors.primary,
+    backgroundColor: c.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -108,9 +111,9 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     paddingVertical: spacing.sm,
     borderBottomWidth: 1,
-    borderBottomColor: colors.border,
+    borderBottomColor: c.border,
   },
   lastRow: { borderBottomWidth: 0 },
   benefitText: { flex: 1 },
   priceCard: { alignItems: 'center', gap: spacing.xs },
-});
+}));

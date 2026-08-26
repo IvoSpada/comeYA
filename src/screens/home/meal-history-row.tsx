@@ -1,12 +1,15 @@
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import type { MealHistoryEntry } from '@/lib/api/meals';
 import { formatCookedDate } from '@/lib/time/greeting';
-import { colors } from '@/lib/theme/colors';
+import { makeStyles } from '@/lib/theme/make-styles';
+import { useColors } from '@/lib/theme/theme-context';
 import { radii, spacing } from '@/lib/theme/tokens';
 import { Text } from '@/components/ui/text';
 
 export function MealHistoryRow({ entry }: { entry: MealHistoryEntry }) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <View style={styles.root}>
       <View style={styles.iconBadge}>
@@ -22,13 +25,13 @@ export function MealHistoryRow({ entry }: { entry: MealHistoryEntry }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((c) => ({
   root: {
     width: 150,
-    backgroundColor: colors.surface,
+    backgroundColor: c.surface,
     borderRadius: radii.md,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: c.border,
     padding: spacing.md,
     gap: spacing.sm,
   },
@@ -36,9 +39,9 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: radii.pill,
-    backgroundColor: colors.accentSoft,
+    backgroundColor: c.accentSoft,
     alignItems: 'center',
     justifyContent: 'center',
   },
   title: { minHeight: 36 },
-});
+}));

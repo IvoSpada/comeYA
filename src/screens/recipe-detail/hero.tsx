@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
 import type { RecipeSummary } from '@/lib/recipes/types';
-import { colors } from '@/lib/theme/colors';
+import { makeStyles } from '@/lib/theme/make-styles';
 import { RecipeCover } from '@/components/recipe/recipe-cover';
 
 /**
@@ -13,6 +13,7 @@ import { RecipeCover } from '@/components/recipe/recipe-cover';
  * before the recipe body has arrived.
  */
 export function Hero({ recipe }: { recipe: RecipeSummary }) {
+  const styles = useStyles();
   // Mismo motivo que en la card: la foto es un hotlink y puede fallar.
   const [failed, setFailed] = useState(false);
   const imageUri = failed ? null : recipe.imageUrl;
@@ -36,6 +37,6 @@ export function Hero({ recipe }: { recipe: RecipeSummary }) {
   );
 }
 
-const styles = StyleSheet.create({
-  root: { height: 260, backgroundColor: colors.surfaceMuted },
-});
+const useStyles = makeStyles((c) => ({
+  root: { height: 260, backgroundColor: c.surfaceMuted },
+}));

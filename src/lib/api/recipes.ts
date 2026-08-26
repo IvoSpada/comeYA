@@ -207,3 +207,24 @@ export async function importRecipeFromUrl(url: string): Promise<Recipe> {
   });
   return adaptRecipeRow(data.recipe);
 }
+
+/**
+ * POST /recipes/delete — borra una receta propia (import de reel/TikTok o del
+ * chat con IA). El catálogo no se puede borrar: el backend filtra por
+ * `user_id` y por `source <> 'catalog'`, así que ni siquiera hace falta
+ * chequearlo acá — pero igual la UI sólo ofrece el botón en las propias.
+ *
+ * Es POST y no DELETE por lo mismo que el toggle de favoritos: mantiene los
+ * métodos CORS permitidos en GET/POST/OPTIONS.
+ */
+export async function deleteRecipe(recipeId: string): Promise<void> {
+  const token = await getStoredToken();
+  if (!token) {
+    throw new Error('Debés iniciar sesión para borrar una receta.');
+  }
+  await fetchJSON('/recipes/delete', {
+    method: 'POST',
+    token,
+    body: JSON.stringify({ recipeId }),
+  });
+}
