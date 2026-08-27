@@ -1,4 +1,5 @@
 import { ApiError, fetchJSON } from './client';
+import { postEventStream } from './event-stream';
 import { adaptRecipeRow, adaptRecipeSummary, type RawRecipeRow, type RawRecipeSummaryRow } from './adapters';
 import { getStoredToken } from '../storage/secure-session';
 import type { CatalogFilters } from '../recipes/filters';
@@ -206,6 +207,112 @@ export async function importRecipeFromUrl(url: string): Promise<Recipe> {
     body: JSON.stringify({ url }),
   });
   return adaptRecipeRow(data.recipe);
+}
+
+/** Los pasos que informa `/recipes/import/stream`, en el orden en que ocurren. */
+export type ImportStageId = 'cobalt' | 'download' | 'ai_upload' | 'ai_processing' | 'ai_analyze' | 'saving';
+
+const STAGE_IDS: readonly ImportStageId[] = [
+  'cobalt',
+  'download',
+  'ai_upload',
+  'ai_processing',
+  'ai_analyze',
+  'saving',
+];
+
+/**
+ * "Arrancó tal paso". Los campos de detalle son opcionales porque dependen del
+ * paso: `bytes` sólo viaja al subir el video, y `attempt`/`attempts` sólo en
+ * los pasos que reintentan (el poll de Gemini y la cadena de API keys).
+ */
+export interface ImportStageEvent {
+  stage: ImportStageId;
+  bytes?: number;
+  attempt?: number;
+  attempts?: number;
+}
+
+/**
+ * El backend puede agregar pasos o datos nuevos sin que esta app se entere: lo
+ * que no reconoce se descarta acá en vez de romper la pantalla de progreso.
+ */
+function parseStageEvent(raw: Record<string, unknown>): ImportStageEvent | null {
+  const stage = raw.stage;
+  if (typeof stage !== 'string' || !STAGE_IDS.includes(stage as ImportStageId)) return null;
+
+  const numberOr = (value: unknown): number | undefined =>
+    typeof value === 'number' && Number.isFinite(value) ? value : undefined;
+
+  return {
+    stage: stage as ImportStageId,
+    bytes: numberOr(raw.bytes),
+    attempt: numberOr(raw.attempt),
+    attempts: numberOr(raw.attempts),
+  };
+}
+
+/**
+ * POST /recipes/import/stream — la misma importación que `importRecipeFromUrl`,
+ * pero avisando por dónde va: `onStage` se llama al entrar en cada paso del
+ * pipeline (Cobalt, descarga, Gemini, guardado).
+ *
+ * Si el backend todavía no tiene la ruta de progreso, cae solo a la importación
+ * clásica: la receta se trae igual, sólo que sin detalle mientras tanto.
+ */
+export async function streamImportRecipe(url: string, onStage: (event: ImportStageEvent) => void): Promise<Recipe> {
+  const token = await getStoredToken();
+  if (!token) {
+    throw new Error('Debés iniciar sesión para guardar recetas');
+  }
+
+  // En un objeto y no en dos `let` sueltos: TypeScript no sigue las
+  // asignaciones hechas adentro del callback, y con variables sueltas las
+  // daría por nulas después del await.
+  const result: {
+    recipe: Recipe | null;
+    failure: { error: string; code?: string; status?: number } | null;
+  } = { recipe: null, failure: null };
+
+  try {
+    await postEventStream('/recipes/import/stream', {
+      token,
+      body: { url },
+      onEvent: (event) => {
+        if (event.type === 'stage') {
+          const stage = parseStageEvent(event);
+          if (stage) onStage(stage);
+          return;
+        }
+        if (event.type === 'done') {
+          result.recipe = adaptRecipeRow(event.recipe as RawRecipeRow);
+          return;
+        }
+        if (event.type === 'error') {
+          result.failure = {
+            error: typeof event.error === 'string' ? event.error : 'No pudimos importar esa receta.',
+            code: typeof event.code === 'string' ? event.code : undefined,
+            status: typeof event.status === 'number' ? event.status : undefined,
+          };
+        }
+      },
+    });
+  } catch (error) {
+    // Backend sin la ruta de progreso (todavía no deployado): se importa igual,
+    // a ciegas. Peor experiencia, pero nunca un "no se puede importar".
+    if (error instanceof ApiError && error.status === 404) {
+      return importRecipeFromUrl(url);
+    }
+    throw error;
+  }
+
+  if (result.failure) {
+    throw new ApiError(result.failure.error, result.failure.status, { code: result.failure.code });
+  }
+  if (!result.recipe) {
+    throw new ApiError('La importación terminó sin devolver la receta. Probá de nuevo.');
+  }
+  return result.recipe;
 }
 
 /**

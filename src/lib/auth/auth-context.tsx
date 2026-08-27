@@ -5,6 +5,7 @@ import { authenticateWithGoogle, fetchCurrentUser } from '../api/auth';
 import { ApiError } from '../api/client';
 import { clearSession, getSession, setSession, updateStoredUser } from '../storage/secure-session';
 import { resetFavorites } from '../favorites/favorites-store';
+import { resetImport } from '../import/import-store';
 import { resetCountryFilter } from '../filters/country-filter-store';
 import { resetRecipeCache } from '../recipes/recipe-cache';
 import { resetOwnRecipeCount } from '@/hooks/use-catalog';
@@ -79,6 +80,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           resetRecipeCache();
           resetOwnRecipeCount();
           resetSeenRecommendations();
+          resetImport();
           setToken(null);
           setUser(null);
           setStatus('signed-out');
@@ -126,6 +128,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     resetRecipeCache();
     resetOwnRecipeCount();
     resetSeenRecommendations();
+    resetImport();
     setToken(null);
     setUser(null);
     setOnboardingPending(false);

@@ -11,14 +11,15 @@ import { Button } from '@/components/ui/button';
 interface ImportRecipeSheetProps {
   visible: boolean;
   onClose: () => void;
-  /** Hands the URL off and returns immediately — the extraction runs in the background. */
+  /** Entrega la URL y vuelve en el acto — la extracción arranca por fuera de acá. */
   onSubmit: (url: string) => void;
 }
 
 /**
- * Just the form. The extraction itself is owned by the screen so it keeps
- * running after this closes — the user gets a tappable toast when it lands
- * instead of being held here for ~30s watching a spinner.
+ * Sólo el formulario. La extracción no es de esta hoja ni de la pantalla que la
+ * abre: vive en `import-store`, así que sigue corriendo cuando esto se cierra.
+ * Al enviar se abre la pantalla de progreso, que también se puede cerrar sin
+ * cortar nada.
  */
 export function ImportRecipeSheet({ visible, onClose, onSubmit }: ImportRecipeSheetProps) {
   const colors = useColors();
@@ -62,8 +63,8 @@ export function ImportRecipeSheet({ visible, onClose, onSubmit }: ImportRecipeSh
 
           <View style={styles.form}>
             <Text variant="body" color={colors.inkMuted}>
-              Pegá el enlace de Instagram o TikTok y te armamos la receta. Podés seguir usando la app mientras
-              tanto — te avisamos cuando esté lista.
+              Pegá el enlace de Instagram o TikTok y te armamos la receta. Vas a ver el paso a paso, y podés
+              cerrarlo y seguir usando la app: te avisamos cuando esté lista.
             </Text>
             <TextInput
               value={url}
