@@ -3,15 +3,12 @@ import { router } from 'expo-router';
 import { ActivityIndicator, FlatList, Pressable, TextInput, useWindowDimensions, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { filterCatalog, matchesSearch, type MealCourse, type TimeBand } from '@/lib/recipes/filters';
-import { useCatalog, useOwnRecipeCount, invalidateCatalog } from '@/hooks/use-catalog';
-import { useCooldown } from '@/hooks/use-cooldown';
-import { ApiError } from '@/lib/api/client';
-import { importRecipeFromUrl, type CatalogQuery } from '@/lib/api/recipes';
-import { cacheRecipe } from '@/lib/recipes/recipe-cache';
+import { useCatalog, useOwnRecipeCount } from '@/hooks/use-catalog';
+import { startImport, useImport, useImportCooldown } from '@/lib/import/import-store';
+import type { CatalogQuery } from '@/lib/api/recipes';
 import { useFavorites } from '@/lib/favorites/favorites-store';
 import { clearCountries, useCountryFilter } from '@/lib/filters/country-filter-store';
-import { useToast } from '@/lib/ui/toast-context';
-import type { Recipe, RecipeComplexity, RecipeSummary } from '@/lib/recipes/types';
+import type { RecipeComplexity, RecipeSummary } from '@/lib/recipes/types';
 import { Screen } from '@/components/ui/screen';
 import { Text } from '@/components/ui/text';
 import { Button } from '@/components/ui/button';
@@ -276,17 +273,23 @@ export function Recetas() {
   const [importVisible, setImportVisible] = useState(false);
   const [onlyMine, setOnlyMine] = useState(false);
   const [onlyFavorites, setOnlyFavorites] = useState(false);
-  const [importing, setImporting] = useState(false);
+
+  /**
+   * El import vive en un store propio, no acá: sigue corriendo aunque esta
+   * pantalla se desmonte, y su progreso lo miran también la pantalla de
+   * progreso y el avisador de la raíz.
+   */
+  const { status: importStatus } = useImport();
+  const importing = importStatus === 'running';
 
   /**
    * El backend limita cuántas recetas se pueden importar por hora (cada una
    * descarga un video y lo procesa con IA). Si contesta 429, el botón queda
    * deshabilitado con la cuenta regresiva en vez de dejar reintentar en vano.
    */
-  const importCooldown = useCooldown();
+  const cooldownSeconds = useImportCooldown();
 
   const selectedCountries = useCountryFilter();
-  const { showToast } = useToast();
   const { favorites } = useFavorites();
   const ownRecipeCount = useOwnRecipeCount();
 
@@ -397,47 +400,15 @@ export function Recetas() {
   }, []);
 
   /**
-   * Fire-and-forget: the sheet closes immediately and the extraction (~30s of
-   * download + Gemini) keeps running while the user does whatever they want.
-   * The result arrives as a tappable toast that opens the finished recipe.
+   * El import corre en el store, no acá. La hoja se cierra y se abre la
+   * pantalla de progreso, pero ninguna de las dos es dueña del proceso: se
+   * puede cerrar el progreso, cambiar de tab o volver a Recetas sin cortarlo, y
+   * el aviso final llega igual (toast, o notificación si la app quedó atrás).
    */
   const handleStartImport = (url: string) => {
     setImportVisible(false);
-    setImporting(true);
-    showToast({ message: 'Extrayendo la receta del video…', busy: true, duration: 0 });
-
-    importRecipeFromUrl(url)
-      .then((recipe: Recipe) => {
-        cacheRecipe(recipe);
-        // Home/Recetas may be mounted with a stale list — refetch so the new one shows.
-        invalidateCatalog();
-        showToast({
-          message: `Receta lista: ${recipe.title}`,
-          icon: 'sparkles',
-          actionLabel: 'Ver',
-          onPress: () => router.push(`/recipe/${recipe.id}`),
-          duration: 6000,
-        });
-      })
-      .catch((error) => {
-        // Un tope de uso se rechaza al instante, no después de los ~30s de
-        // extracción: no hace falta un toast pegajoso, alcanza con avisar y
-        // apagar el botón el tiempo que diga el backend.
-        if (error instanceof ApiError && error.isRateLimited) {
-          importCooldown.start(error.retryAfter ?? 300);
-          showToast({ message: error.message, icon: 'hourglass', duration: 5000 });
-          return;
-        }
-        // Sticky a propósito: para cuando esto falla ya pasaron ~30s y la
-        // persona está mirando otra cosa. Se cierra tocándolo, no solo.
-        showToast({
-          message: error instanceof Error ? error.message : 'No pudimos extraer la receta.',
-          icon: 'alert-circle',
-          duration: 0,
-          dismissible: true,
-        });
-      })
-      .finally(() => setImporting(false));
+    startImport(url);
+    router.push('/import-progress');
   };
 
   // Identidades estables: `renderItem` y `keyExtractor` invalidan TODAS las
@@ -601,19 +572,27 @@ export function Recetas() {
       />
 
       <View style={styles.footer}>
-        <Button
-          label={
-            importCooldown.active
-              ? `Esperá ${formatCooldown(importCooldown.secondsLeft)} para importar otra`
-              : importing
-                ? 'Extrayendo receta…'
+        {importing ? (
+          <Button
+            label="Extrayendo receta… ver progreso"
+            icon="pulse-outline"
+            fullWidth
+            accessibilityHint="Abre el detalle de en qué paso va la importación"
+            onPress={() => router.push('/import-progress')}
+          />
+        ) : (
+          <Button
+            label={
+              cooldownSeconds > 0
+                ? `Esperá ${formatCooldown(cooldownSeconds)} para importar otra`
                 : 'Agregar receta desde video'
-          }
-          icon={importCooldown.active ? 'hourglass-outline' : 'videocam-outline'}
-          fullWidth
-          disabled={importing || importCooldown.active}
-          onPress={() => setImportVisible(true)}
-        />
+            }
+            icon={cooldownSeconds > 0 ? 'hourglass-outline' : 'videocam-outline'}
+            fullWidth
+            disabled={cooldownSeconds > 0}
+            onPress={() => setImportVisible(true)}
+          />
+        )}
       </View>
 
       <ImportRecipeSheet

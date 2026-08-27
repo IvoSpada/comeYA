@@ -4,6 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import { AuthProvider } from '@/lib/auth/auth-context';
 import { ThemeProvider, useTheme } from '@/lib/theme/theme-context';
 import { ToastProvider } from '@/lib/ui/toast-context';
+import { ImportWatcher } from '@/components/import/import-watcher';
 
 // No native header anywhere in the app — every pushed screen renders its
 // own in-content back control instead (see recipe/[id].tsx and premium.tsx).
@@ -17,6 +18,9 @@ export default function RootLayout() {
           {/* Toast host at the root: a background import that finishes after the
               user moved on still surfaces wherever they are. */}
           <ToastProvider>
+            {/* Adentro del ToastProvider porque avisa con toasts, y en la raíz
+                porque el import sobrevive a cualquier pantalla. */}
+            <ImportWatcher />
             <ThemedStatusBar />
             <Stack screenOptions={{ headerShown: false }}>
               <Stack.Screen name="index" />
@@ -25,6 +29,7 @@ export default function RootLayout() {
               <Stack.Screen name="(tabs)" />
               <Stack.Screen name="recipe/[id]" />
               <Stack.Screen name="premium" />
+              <Stack.Screen name="import-progress" />
             </Stack>
           </ToastProvider>
         </AuthProvider>

@@ -31,8 +31,13 @@ interface ToastContextValue {
 const ToastContext = createContext<ToastContextValue | undefined>(undefined);
 
 const DEFAULT_DURATION_MS = 3200;
-/** Clears the bottom tab bar so the banner never sits on top of it. */
-const DEFAULT_BOTTOM_OFFSET = 60;
+/**
+ * Despeja la barra de tabs para que el banner nunca quede encima. Exportado
+ * porque las pantallas con un boton fijo abajo (Recetas) tienen que sumarle el
+ * alto de ese boton para no taparlo.
+ */
+export const TAB_BAR_TOAST_OFFSET = 60;
+const DEFAULT_BOTTOM_OFFSET = TAB_BAR_TOAST_OFFSET;
 
 /**
  * App-wide toast host, mounted once above the navigator. Lives at the root so
